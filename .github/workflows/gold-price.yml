@@ -1,0 +1,42 @@
+name: Update gold price
+
+on:
+  schedule:
+    # 每天 01:10 UTC（北京时间 09:10）抓取一次；GitHub cron 可能延迟，页面本身有实时兜底
+    - cron: '10 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-price
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch gold price (with retries)
+        run: |
+          for i in 1 2 3 4 5; do
+            python3 scripts/update_gold_price.py && exit 0
+            echo "attempt $i failed, retrying in 20s"
+            sleep 20
+          done
+          exit 1
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- gold-price/data.json; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gold-price/data.json
+          git commit -m "chore(gold-price): 更新黄金价格 $(date -u +%Y-%m-%d)"
+          git push
