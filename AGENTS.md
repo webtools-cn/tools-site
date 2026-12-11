@@ -118,3 +118,35 @@ docs: 文档更新
 5. 新工具不写英文版
 6. 在工具页加`alert()`（用toast组件）
 7. 引入任何外部JS库（含CDN）
+
+## 八、广告与第三方 ID（用户 2026-12-10 定为底线，优先级高于以上所有条款）
+
+### 必须存在的广告脚本
+```html
+<script data-cfasync="false" src="https://bauval.org/14/28e99420b45a68504b62b54801dec958"></script>
+```
+- 任何重构、模板生成、批量替换、去重都必须保留这段脚本，不得删除、不得修改属性。
+- **广告 ID、Google ID 不允许弄错**：GA/GTM、AdSense、GSC/Bing 验证、广告 zone ID 等，
+  必须与仓库现有值逐字一致；批量修改后用 `git diff` 逐行确认未触碰任何 ID。
+
+### 基线核查（2026-12-10 克隆时的实际情况）
+
+| 项目 | 值 | 位置 |
+|:-----|:---|:-----|
+| 要求的广告脚本 | `https://bauval.org/14/28e99420b45a68504b62b54801dec958` | **全库 0 处（缺失）** |
+| 实际在用广告脚本 | `https://pl31040516.profitableratecpmnetwork.com/28/e9/94/28e99420b45a68504b62b54801dec958.js` | 7564 个 HTML 页面 |
+| GTM / gtag | `G-9W1157EBQV` | 7622 处 |
+| Bing 验证 | `msvalidate.01` = `19B854C82A618C376CC972901EF717E5` | 首页等 |
+| AdSense | `pagead2.googlesyndication.com` | 35 处 |
+
+在用脚本与要求脚本是**同一个 32 位 zone ID**（`28e99420b45a68504b62b54801dec958`），仅域名与路径格式不同。
+替换时保留 zone ID 不变，且不要新旧两份同时存在（避免重复加载）。
+
+### SEO 数据来源
+- Bing Webmaster Tools Search Performance：
+  https://www.bing.com/webmasters/searchperf?siteUrl=https://free-toolbase.com/
+- 生产站点：https://free-toolbase.com/ ；仓库：https://github.com/webtools-cn/tools-site
+
+### 本机克隆方式（环境说明，非规范）
+该仓库较大（工作区约 239 MB / 完整历史约 934 MB），本机为 blobless 深度 1 克隆，
+`*.bak` 备份文件通过 sparse-checkout 排除。不要 gc 重写历史；补历史用 `git fetch --unshallow origin`，不要重新克隆。
