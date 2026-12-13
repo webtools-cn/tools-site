@@ -111,42 +111,43 @@
   <p style="margin-top:8px;color:#475569;font-size:.8rem">反馈: dexshuang@google.com</p>
 </div>
 <script>
+
 async function checkSupport(){
 var status=document.getElementById('supportStatus');
 if(!navigator.gpu){
-status.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-value danger">❌ 你的浏览器不支持WebGPU\x3C/div>\x3C/div>\x3Cdiv class="result-box">\x3Cdiv class="result-value" style="font-size:.85rem">请使用Chrome 113+、Edge 113+或其他支持WebGPU的浏览器。\x3C/div>\x3C/div>';
+status.innerHTML='<div class="result-box"><div class="result-value danger">❌ Your browser does not support WebGPU</div></div><div class="result-box"><div class="result-value" style="font-size:.85rem">Please use Chrome 113+, Edge 113+, or another WebGPU-capable browser.</div></div>';
 return;
 }
 var adapter=await navigator.gpu.requestAdapter();
 if(!adapter){
-status.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-value danger">❌ 无法获取GPU适配器\x3C/div>\x3C/div>';
+status.innerHTML='<div class="result-box"><div class="result-value danger">❌ Cannot get GPU adapter</div></div>';
 return;
 }
-status.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-value success">✅ 你的浏览器支持WebGPU\x3C/div>\x3C/div>';
+status.innerHTML='<div class="result-box"><div class="result-value success">✅ Your browser supports WebGPU</div></div>';
 document.getElementById('devicePanel').style.display='block';
 document.getElementById('benchPanel').style.display='block';
 var info=document.getElementById('deviceInfo');
-var features=Array.from(adapter.features||[]).join(', ')||'无';
+var features=Array.from(adapter.features||[]).join(', ')||'No';
 var limits=adapter.limits;
-info.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-label">GPU供应商\x3C/div>\x3Cdiv class="result-value info">'+(adapter.info?.vendor||'未知')+'\x3C/div>\x3C/div>';
-info.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">GPU架构\x3C/div>\x3Cdiv class="result-value info">'+(adapter.info?.architecture||'未知')+'\x3C/div>\x3C/div>';
-info.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">GPU设备\x3C/div>\x3Cdiv class="result-value info">'+(adapter.info?.device||'未知')+'\x3C/div>\x3C/div>';
-info.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">最大缓冲区大小\x3C/div>\x3Cdiv class="result-value info">'+(limits.maxBufferSize/(1024*1024*1024)).toFixed(2)+' GB\x3C/div>\x3C/div>';
-info.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">最大存储缓冲区大小\x3C/div>\x3Cdiv class="result-value info">'+(limits.maxStorageBufferBindingSize/(1024*1024)).toFixed(2)+' MB\x3C/div>\x3C/div>';
+info.innerHTML='<div class="result-box"><div class="result-label">GPU Vendor</div><div class="result-value info">'+(adapter.info?.vendor||'Unknown')+'</div></div>';
+info.innerHTML+='<div class="result-box"><div class="result-label">GPU Architecture</div><div class="result-value info">'+(adapter.info?.architecture||'Unknown')+'</div></div>';
+info.innerHTML+='<div class="result-box"><div class="result-label">GPU Device</div><div class="result-value info">'+(adapter.info?.device||'Unknown')+'</div></div>';
+info.innerHTML+='<div class="result-box"><div class="result-label">Max Buffer Size</div><div class="result-value info">'+(limits.maxBufferSize/(1024*1024*1024)).toFixed(2)+' GB</div></div>';
+info.innerHTML+='<div class="result-box"><div class="result-label">Max Storage Buffer Size</div><div class="result-value info">'+(limits.maxStorageBufferBindingSize/(1024*1024)).toFixed(2)+' MB</div></div>';
 }
 window.runBenchmark=async function(){
 var resultPanel=document.getElementById('resultPanel');
 var scoreEl=document.getElementById('totalScore');
 var details=document.getElementById('scoreDetails');
 resultPanel.style.display='block';
-scoreEl.textContent='⏳ 测试中...';
+scoreEl.textContent='⏳ Testing...';
 details.innerHTML='';
 try{
 var adapter=await navigator.gpu.requestAdapter();
 var device=await adapter.requestDevice();
 var computeScore=0,renderScore=0,memScore=0;
 // Compute test
-var computeShader=device.createShaderModule({code:'@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3\x3Cu32>){var s: f32=0.0;for(var i=0u;i<1000u;i++){s+=f32(id.x+i)*f32(id.y+i);}storage[id.x]=s;}'});
+var computeShader=device.createShaderModule({code:'@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>){var s: f32=0.0;for(var i=0u;i<1000u;i++){s+=f32(id.x+i)*f32(id.y+i);}storage[id.x]=s;}'});
 var buf=device.createBuffer({size:1024*64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
 var readBuf=device.createBuffer({size:1024*64,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
 var start=performance.now();
@@ -195,20 +196,21 @@ await device.queue.onSubmittedWorkDone();
 var memTime=performance.now()-start;
 memScore=Math.round(10000/(memTime/5));
 var total=Math.round(computeScore*0.4+renderScore*0.35+memScore*0.25);
-scoreEl.innerHTML='\x3Cspan style="color:#22d3ee">'+total+'\x3C/span>';
-details.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-label">计算性能\x3C/div>\x3Cdiv class="result-value info">'+computeScore+' 分 \x3Cspan style="color:#64748b;font-size:.75rem">('+computeTime.toFixed(0)+'ms)\x3C/span>\x3C/div>\x3Cdiv class="progress-bar">\x3Cdiv class="progress-fill" style="width:'+Math.min(computeScore/100,100)+'%;background:#22d3ee">\x3C/div>\x3C/div>\x3C/div>';
-details.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">渲染性能\x3C/div>\x3Cdiv class="result-value info">'+renderScore+' 分 \x3Cspan style="color:#64748b;font-size:.75rem">('+(renderTime||0).toFixed(0)+'ms)\x3C/span>\x3C/div>\x3Cdiv class="progress-bar">\x3Cdiv class="progress-fill" style="width:'+Math.min(renderScore/100,100)+'%;background:#10b981">\x3C/div>\x3C/div>\x3C/div>';
-details.innerHTML+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">内存带宽\x3C/div>\x3Cdiv class="result-value info">'+memScore+' 分 \x3Cspan style="color:#64748b;font-size:.75rem">('+memTime.toFixed(0)+'ms)\x3C/span>\x3C/div>\x3Cdiv class="progress-bar">\x3Cdiv class="progress-fill" style="width:'+Math.min(memScore/100,100)+'%;background:#facc15">\x3C/div>\x3C/div>\x3C/div>';
+scoreEl.innerHTML='<span style="color:#22d3ee">'+total+'</span>';
+details.innerHTML='<div class="result-box"><div class="result-label">Compute Performance</div><div class="result-value info">'+computeScore+' pts <span style="color:#64748b;font-size:.75rem">('+computeTime.toFixed(0)+'ms)</span></div><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(computeScore/100,100)+'%;background:#22d3ee"></div></div></div>';
+details.innerHTML+='<div class="result-box"><div class="result-label">Render Performance</div><div class="result-value info">'+renderScore+' pts <span style="color:#64748b;font-size:.75rem">('+(renderTime||0).toFixed(0)+'ms)</span></div><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(renderScore/100,100)+'%;background:#10b981"></div></div></div>';
+details.innerHTML+='<div class="result-box"><div class="result-label">Memory Bandwidth</div><div class="result-value info">'+memScore+' pts <span style="color:#64748b;font-size:.75rem">('+memTime.toFixed(0)+'ms)</span></div><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(memScore/100,100)+'%;background:#facc15"></div></div></div>';
 device.destroy();
 }catch(e){
-scoreEl.innerHTML='\x3Cspan style="color:#f87171">测试失败\x3C/span>';
-details.innerHTML='\x3Cdiv class="result-box">\x3Cdiv class="result-value danger">'+e.message+'\x3C/div>\x3C/div>';
+scoreEl.innerHTML='<span style="color:#f87171">Test Failed</span>';
+details.innerHTML='<div class="result-box"><div class="result-value danger">'+e.message+'</div></div>';
 }
 };
 checkSupport();
-})();
-function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2000)}
-function copyText(id){var el=document.getElementById(id);if(!el)return;var t=el.textContent||el.innerText;navigator.clipboard.writeText(t).then(function(){showToast("已复制")})["catch"](function(){showToast("复制失败")}}</script>
+
+// checkSupport is defined above
+
+</script>
 <link rel="stylesheet" href="https://free-toolbase.com/related-tools.css">
 <div id="related-tools-section" class="related-tools-section"><div class="related-tools-loading">Loading related tools...</div></div>
 <script src="https://free-toolbase.com/related-tools.js">
@@ -233,8 +235,8 @@ function ftEnsureCopy(){
       if(t){t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
     }
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'Copied!':'已复制')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'Copied!':'已复制')});
-    }else{ftFallbackCopy(txt);toast(langEN?'Copied!':'已复制')}
+      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'已复制':'已复制')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'已复制':'已复制')});
+    }else{ftFallbackCopy(txt);toast(langEN?'已复制':'已复制')}
   };
   res.appendChild(btn);
 }

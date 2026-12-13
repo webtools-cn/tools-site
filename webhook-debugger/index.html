@@ -1,7 +1,70 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-9W1157EBQV"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9W1157EBQV');</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9W1157EBQV"></script><script>
+
+window.addHeader=function(){
+var div=document.createElement('div');
+div.className='header-row';
+div.innerHTML='<input type="text" placeholder="请求头名称" class="hkey"><input type="text" placeholder="请求头值" class="hval"><button class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:6px 10px;font-size:.75rem">✕</button>';
+document.getElementById('headersContainer').appendChild(div);
+};
+window.format请求体=function(){
+var body=document.getElementById('req请求体').value;
+try{var obj=JSON.parse(body);document.getElementById('req请求体').value=JSON.stringify(obj,null,2);}catch(e){showToast('Invalid JSON format');}
+};
+window.loadExample=function(){
+document.getElementById('http方法').value='POST';
+document.getElementById('webhookUrl').value='https://api.example.com/webhooks/callback';
+document.getElementById('req请求体').value=JSON.stringify({event:"user.created",timestamp:new Date().toISOString(),data:{id:12345,name:"John Doe",email:"john@example.com",role:"user"}},null,2);
+};
+window.sendRequest=function(){
+var method=document.getElementById('http方法').value;
+var url=document.getElementById('webhookUrl').value;
+var body=document.getElementById('req请求体').value;
+var headers={};
+document.querySelectorAll('.header-row').forEach(function(row){
+var key=row.querySelector('.hkey').value;
+var val=row.querySelector('.hval').value;
+if(key)headers[key]=val;
+});
+var resultEl=document.getElementById('resultSection');
+var output=document.getElementById('resultOutput');
+var html='<div class="result-box"><div class="result-label">方法</div><div class="result-value info">'+method+'</div></div>';
+html+='<div class="result-box"><div class="result-label">网址</div><div class="result-value info">'+(url||'Not set')+'</div></div>';
+html+='<div class="result-box"><div class="result-label">请求头</div><div class="result-value">'+Object.keys(headers).map(function(k){return k+': '+headers[k]}).join('\n')+'</div></div>';
+if(body){
+var formatted=body;
+try{formatted=JSON.stringify(JSON.parse(body),null,2);}catch(e){}
+html+='<div class="result-box"><div class="result-label">请求体</div><div class="result-value">'+formatted.replace(/</g,'&lt;')+'</div></div>';
+}
+var startTime=Date.now();
+if(url){
+fetch(url,{method:method,headers:headers,body:method!=='GET'?body:undefined}).then(function(r){
+var elapsed=Date.now()-startTime;
+html+='<div class="result-box"><div class="result-label">状态</div><div class="result-value '+(r.ok?'success':'danger')+'">'+r.status+' '+r.statusText+'</div></div>';
+html+='<div class="result-box"><div class="result-label">响应 Time</div><div class="result-value info">'+elapsed+'ms</div></div>';
+return r.text();
+}).then(function(text){
+var formatted=text;
+try{formatted=JSON.stringify(JSON.parse(text),null,2);}catch(e){}
+html+='<div class="result-box"><div class="result-label">响应 请求体</div><div class="result-value">'+formatted.replace(/</g,'&lt;')+'</div></div>';
+output.innerHTML=html;
+resultEl.style.display='block';
+}).catch(function(err){
+html+='<div class="result-box"><div class="result-label">Error</div><div class="result-value danger">'+err.message+'</div></div>';
+output.innerHTML=html;
+resultEl.style.display='block';
+});
+}else{
+html+='<div class="result-box"><div class="result-label">Note</div><div class="result-value warn">No 网址 set. Showing request preview only. Enter a 网址 to send actual requests.</div></div>';
+output.innerHTML=html;
+resultEl.style.display='block';
+}
+};
+
+</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9W1157EBQV');</script>
 <script>window.addEventListener("error",function(e){if(e&&e.message===""){e.preventDefault();}});window.addEventListener("unhandledrejection",function(e){if(e&&e.reason&&e.reason.message===""){e.preventDefault();}});</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="description" content="Webhook调试器是一个免费在线工具，用于调试和测试Webhook集成。模拟发送和接收Webhook请求，实时查看请求头、请求体和响应信息，支持JSON格式化显示。所有处理在浏览器本地完成。">
@@ -122,69 +185,82 @@
   <p style="margin-top:8px;color:#475569;font-size:.8rem">反馈: dexshuang@google.com</p>
 </div>
 <script>
-var requests=[];
-window.addHeader=function(){
-var div=document.createElement('div');
-div.className='header-row';
-div.innerHTML='\x3Cinput type="text" placeholder="Header名称" class="hkey">\x3Cinput type="text" placeholder="Header值" class="hval">\x3Cbutton class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:6px 10px;font-size:.75rem">✕\x3C/button>';
-document.getElementById('headersContainer').appendChild(div);
-};
-window.formatBody=function(){
-var body=document.getElementById('reqBody').value;
-try{var obj=JSON.parse(body);document.getElementById('reqBody').value=JSON.stringify(obj,null,2);}catch(e){showToast('无效的JSON格式');}
-};
-window.loadExample=function(){
-document.getElementById('httpMethod').value='POST';
-document.getElementById('webhookUrl').value='https://api.example.com/webhooks/callback';
-document.getElementById('reqBody').value=JSON.stringify({event:"user.created",timestamp:new Date().toISOString(),data:{id:12345,name:"张三",email:"zhangsan@example.com",role:"user"}},null,2);
-};
-window.sendRequest=function(){
-var method=document.getElementById('httpMethod').value;
-var url=document.getElementById('webhookUrl').value;
-var body=document.getElementById('reqBody').value;
-var headers={};
-document.querySelectorAll('.header-row').forEach(function(row){
-var key=row.querySelector('.hkey').value;
-var val=row.querySelector('.hval').value;
-if(key)headers[key]=val;
-});
-var resultEl=document.getElementById('resultSection');
-var output=document.getElementById('resultOutput');
-var html='\x3Cdiv class="result-box">\x3Cdiv class="result-label">请求方法\x3C/div>\x3Cdiv class="result-value info">'+method+'\x3C/div>\x3C/div>';
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">请求URL\x3C/div>\x3Cdiv class="result-value info">'+(url||'未设置')+'\x3C/div>\x3C/div>';
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">请求头\x3C/div>\x3Cdiv class="result-value">'+Object.keys(headers).map(function(k){return k+': '+headers[k]}).join('\n')+'\x3C/div>\x3C/div>';
-if(body){
-var formatted=body;
-try{formatted=JSON.stringify(JSON.parse(body),null,2);}catch(e){}
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">请求体\x3C/div>\x3Cdiv class="result-value">'+formatted.replace(/\x3C/g,'&lt;')+'\x3C/div>\x3C/div>';
-}
-var startTime=Date.now();
-if(url){
-fetch(url,{method:method,headers:headers,body:method!=='GET'?body:undefined}).then(function(r){
-var elapsed=Date.now()-startTime;
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">状态码\x3C/div>\x3Cdiv class="result-value '+(r.ok?'success':'danger')+'">'+r.status+' '+r.statusText+'\x3C/div>\x3C/div>';
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">响应时间\x3C/div>\x3Cdiv class="result-value info">'+elapsed+'ms\x3C/div>\x3C/div>';
-return r.text();
-}).then(function(text){
-var formatted=text;
-try{formatted=JSON.stringify(JSON.parse(text),null,2);}catch(e){}
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">响应体\x3C/div>\x3Cdiv class="result-value">'+formatted.replace(/\x3C/g,'&lt;')+'\x3C/div>\x3C/div>';
-output.innerHTML=html;
-resultEl.style.display='block';
-}).catch(function(err){
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">错误\x3C/div>\x3Cdiv class="result-value danger">'+err.message+'\x3C/div>\x3C/div>';
-output.innerHTML=html;
-resultEl.style.display='block';
-});
-}else{
-html+='\x3Cdiv class="result-box">\x3Cdiv class="result-label">提示\x3C/div>\x3Cdiv class="result-value warn">未设置URL，仅显示请求预览。请输入URL以发送实际请求。\x3C/div>\x3C/div>';
-output.innerHTML=html;
-resultEl.style.display='block';
-}
-};
+(function(){ var processed = new Set(); function addCopyBtns(){ var results = document.querySelectorAll('[id*="result"],[id*="Result"],[id*="output"],[id*="Output"],[class*="result"],[class*="output"]'); results.forEach(function(el){ if(processed.has(el)) return; if(el.querySelector('.copy-btn')) return; if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT') return; if(el.children.length===0 && el.textContent.trim().length<5) return;
+      var btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.innerHTML = '📋 Copy';
+      btn.title = '复制结果';
+      btn.onclick = function(e){
+        e.stopPropagation();
+        var text = el.textContent || el.value || '';
+        if(el.tagName==='INPUT'||el.tagName==='TEXTAREA') text = el.value;
+        navigator.clipboard.writeText(text.trim()).then(function(){
+          btn.innerHTML = '✅ Copied';
+          btn.classList.add('copied');
+          setTimeout(function(){btn.innerHTML='📋 Copy';btn.classList.remove('copied');},2000);
+        }).catch(function(){
+          var ta = document.createElement('textarea');
+          ta.value = text.trim();
+          ta.style.position='fixed';ta.style.opacity='0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          btn.innerHTML = '✅ Copied';
+          btn.classList.add('copied');
+          setTimeout(function(){btn.innerHTML='📋 Copy';btn.classList.remove('copied');},2000);
+        });
+      };
+      el.appendChild(btn);
+      processed.add(el);
+    });
+  }
+  // Run initially
+  addCopyBtns();
+  // Re-run after button clicks (most tools update results on click)
+  document.addEventListener('click', function(){setTimeout(addCopyBtns,100);});
+  // Observe DOM changes
+  if(window.MutationObserver){
+    var obs = new MutationObserver(function(){addCopyBtns();});
+    obs.observe(document.body,{childList:true,subtree:true});
+  }
 })();
-function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2000)}
-function copyText(id){var el=document.getElementById(id);if(!el)return;var t=el.textContent||el.innerText;navigator.clipboard.writeText(t).then(function(){showToast("已复制")})["catch"](function(){showToast("复制失败")}}</script>
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('button')){
+    setTimeout(ftEnsureCopy,250);
+  }
+});
+function ftEnsureCopy(){
+  var res=document.getElementById('result');
+  if(!res||res.offsetParent===null)return;
+  if(res.querySelector('.ft-copy-btn'))return;
+  var langEN=/^en/i.test((document.documentElement.getAttribute('lang')||'zh'));
+  var btn=document.createElement('button');
+  btn.className='btn btn-secondary ft-copy-btn';
+  btn.textContent=langEN?'📋 Copy Result':'📋 Copy Result';
+  btn.style.cssText='margin-top:12px;display:block';
+  btn.onclick=function(){
+    var txt=(res.innerText||res.textContent||'').replace(/\s+/g,' ').trim();
+    function toast(m){
+      var t=document.getElementById('toast');
+      if(t){t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'已复制':'复制')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'已复制':'复制')});
+    }else{ftFallbackCopy(txt);toast(langEN?'已复制':'复制')}
+  };
+  res.appendChild(btn);
+}
+function ftFallbackCopy(txt){
+  var ta=document.createElement('textarea');
+  ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy')}catch(err){}
+  document.body.removeChild(ta);
+}
+
+
+</script>
 <link rel="stylesheet" href="https://free-toolbase.com/related-tools.css">
 <div id="related-tools-section" class="related-tools-section"><div class="related-tools-loading">Loading related tools...</div></div>
 <script src="https://free-toolbase.com/related-tools.js">
@@ -209,8 +285,8 @@ function ftEnsureCopy(){
       if(t){t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
     }
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'Copied!':'已复制')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'Copied!':'已复制')});
-    }else{ftFallbackCopy(txt);toast(langEN?'Copied!':'已复制')}
+      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'已复制':'已复制')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'已复制':'已复制')});
+    }else{ftFallbackCopy(txt);toast(langEN?'已复制':'已复制')}
   };
   res.appendChild(btn);
 }

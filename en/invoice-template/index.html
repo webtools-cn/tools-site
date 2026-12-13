@@ -191,38 +191,49 @@ a{color:#06b6d4;text-decoration:none}
 <p style="margin-top:8px;color:#475569;font-size:.8rem;text-align:center">Feedback: dexshuang@google.com</p>
 </footer>
 <div class="toast" id="toast"></div>
-<script> document.documentElement.lang="en";
+<script>
+
 
 function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2500)}
-function addItem(){var c=document.getElementById("itemsContainer");var d=document.createElement("div");d.className="input-row item-row";d.innerHTML='';c.appendChild(d);previewInvoice()}
-function removeItem(btn){var rows=document.querySelectorAll(".item-row");if(rows.length<=1){showToast("");return}btn.closest(".item-row").remove();previewInvoice()}
+window.addItem = addItem; function addItem(){var c=document.getElementById("itemsContainer");var d=document.createElement("div");d.className="input-row item-row";d.innerHTML='<div class="input-group" style="flex:2"><input type="text" class="item-desc" placeholder="项目描述" oninput="previewInvoice()"></div><div class="input-group"><input type="number" class="item-qty" value="1" min="1" oninput="previewInvoice()"></div><div class="input-group"><input type="number" class="item-price" placeholder="0.00" step="0.01" min="0" oninput="previewInvoice()"></div><div class="input-group" style="max-width:60px;align-self:center"><button class="btn btn-secondary" onclick="removeItem(this)" style="padding:6px 10px;font-size:.75rem">✕</button></div>';c.appendChild(d);previewInvoice()}
+function removeItem(btn){var rows=document.querySelectorAll(".item-row");if(rows.length<=1){showToast("至少保留一个项目");return}btn.closest(".item-row").remove();previewInvoice()}
 function previewInvoice(){
   var isEN=document.documentElement.lang==="en";
-  var company=document.getElementById("companyName").value||(isEN?"Your Company":"");
+  var company=document.getElementById("companyName").value||(isEN?"Your Company":"您的公司");
   var addr=document.getElementById("companyAddr").value||"";
   var phone=document.getElementById("companyPhone").value||"";
   var email=document.getElementById("companyEmail").value||"";
-  var client=document.getElementById("clientName").value||(isEN?"Client Name":"");
+  var client=document.getElementById("clientName").value||(isEN?"Client Name":"客户名称");
   var cAddr=document.getElementById("clientAddr").value||"";
   var invNo=document.getElementById("invoiceNo").value||"INV-001";
   var invDate=document.getElementById("invoiceDate").value||new Date().toISOString().split("T")[0];
   var dueDate=document.getElementById("dueDate").value||"";
   var taxRate=parseFloat(document.getElementById("taxRate").value)||0;
-  var notes=document.getElementById("notes").value||""".item-row");
+  var notes=document.getElementById("notes").value||"";
+  // 汇总项目
+  var rows=document.querySelectorAll(".item-row");
   var items=[],subtotal=0;
   rows.forEach(function(r){
-    var desc=r.querySelector(".item-desc").value||(isEN?"Item":"");
+    var desc=r.querySelector(".item-desc").value||(isEN?"Item":"项目");
     var qty=parseFloat(r.querySelector(".item-qty").value)||0;
-    var price=parseFloat(r.querySelector(".item-price""padding:20px;background:#0f172a;color:#e2e8f0;border-radius:8px;font-size:.9rem">';
-  html+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h2 style="color:#e2e8f0;margin:0">'+company+'</h2><p style="color:#64748b;margin:4px 0">'+addr+'</p><p style="color:#64748b;margin:4px 0">'+phone+' | '+email+'</p></div><div style="text-align:right"><h2 style="color:#4F46E5;margin:0;font-size:1.8rem">''</h2><p style="color:#64748b;margin:4px 0">'': '+invNo+'</p><p style="color:#64748b;margin:4px 0">'': '+invDate+'</p>'+(dueDate?'<p style="color:#64748b;margin:4px 0">'': '+dueDate+'</p>':'')+'</div></div>';
-  html+='<div style="margin-bottom:20px"><h3 style="color:#64748b;margin:0 0 8px;font-size:.85rem">'':</h3><p style="margin:0;font-weight:600">'+client+'</p><p style="color:#64748b;margin:4px 0">'+cAddr+'</p></div>';
-  html+='<table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr style="background:#f1f5f9"><th style="padding:10px;text-align:left">''</th><th style="padding:10px;text-align:center">''</th><th style="padding:10px;text-align:right">''</th><th style="padding:10px;text-align:right">''</th></tr></thead><tbody>';
+    var price=parseFloat(r.querySelector(".item-price").value)||0;
+    var amt=qty*price;
+    items.push({desc:desc,qty:qty,price:price,amt:amt});
+    subtotal+=amt;
+  });
+  var tax=subtotal*taxRate/100;
+  var total=subtotal+tax;
+  // 渲染预览
+  var html='<div style="padding:20px;background:#0f172a;color:#e2e8f0;border-radius:8px;font-size:.9rem">';
+  html+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h2 style="color:#e2e8f0;margin:0">'+company+'</h2><p style="color:#64748b;margin:4px 0">'+addr+'</p><p style="color:#64748b;margin:4px 0">'+phone+' | '+email+'</p></div><div style="text-align:right"><h2 style="color:#4F46E5;margin:0;font-size:1.8rem">'+(isEN?"INVOICE":"发票")+'</h2><p style="color:#64748b;margin:4px 0">'+(isEN?"Invoice #":"编号")+': '+invNo+'</p><p style="color:#64748b;margin:4px 0">'+(isEN?"Date":"日期")+': '+invDate+'</p>'+(dueDate?'<p style="color:#64748b;margin:4px 0">'+(isEN?"Due":"到期")+': '+dueDate+'</p>':'')+'</div></div>';
+  html+='<div style="margin-bottom:20px"><h3 style="color:#64748b;margin:0 0 8px;font-size:.85rem">'+(isEN?"Bill To":"客户")+':</h3><p style="margin:0;font-weight:600">'+client+'</p><p style="color:#64748b;margin:4px 0">'+cAddr+'</p></div>';
+  html+='<table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr style="background:#f1f5f9"><th style="padding:10px;text-align:left">'+(isEN?"Description":"项目描述")+'</th><th style="padding:10px;text-align:center">'+(isEN?"Qty":"数量")+'</th><th style="padding:10px;text-align:right">'+(isEN?"Unit Price":"单价")+'</th><th style="padding:10px;text-align:right">'+(isEN?"Amount":"金额")+'</th></tr></thead><tbody>';
   items.forEach(function(it){
     html+='<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:10px">'+it.desc+'</td><td style="padding:10px;text-align:center">'+it.qty+'</td><td style="padding:10px;text-align:right">'+it.price.toFixed(2)+'</td><td style="padding:10px;text-align:right">'+it.amt.toFixed(2)+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<div style="text-align:right;margin-bottom:16px"><p style="margin:4px 0;color:#64748b">'': '+subtotal.toFixed(2)+'</p>'+(taxRate>0?'<p style="margin:4px 0;color:#64748b">'' ('+taxRate+'%): '+tax.toFixed(2)+'</p>':'')+'<p style="margin:4px 0;font-size:1.2rem;font-weight:700;color:#4F46E5">'': '+total.toFixed(2)+'</p></div>';
-  if(notes)html+='<p style="color:#64748b;font-size:.85rem;border-top:1px solid #e2e8f0;padding-top:12px"><strong>'':</strong> '+notes+'</p>';
+  html+='<div style="text-align:right;margin-bottom:16px"><p style="margin:4px 0;color:#64748b">'+(isEN?"Subtotal":"小计")+': '+subtotal.toFixed(2)+'</p>'+(taxRate>0?'<p style="margin:4px 0;color:#64748b">'+(isEN?"Tax":"税额")+' ('+taxRate+'%): '+tax.toFixed(2)+'</p>':'')+'<p style="margin:4px 0;font-size:1.2rem;font-weight:700;color:#4F46E5">'+(isEN?"Total":"总计")+': '+total.toFixed(2)+'</p></div>';
+  if(notes)html+='<p style="color:#64748b;font-size:.85rem;border-top:1px solid #e2e8f0;padding-top:12px"><strong>'+(isEN?"Notes":"备注")+':</strong> '+notes+'</p>';
   html+='</div>';
   document.getElementById("previewArea").innerHTML=html;
   document.getElementById("resultSection").classList.add("show")
@@ -240,7 +251,8 @@ function resetInvoice(){
   document.getElementById("resultSection").classList.remove("show")
 }
 document.getElementById("invoiceDate").value=new Date().toISOString().split("T")[0];
-previewInvoice();))}
+previewInvoice();
+
 </script>
 
 <!-- AdSense -->

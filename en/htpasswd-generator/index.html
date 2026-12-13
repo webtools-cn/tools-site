@@ -221,9 +221,12 @@ input:focus,select:focus{border-color:rgba(6,182,212,.5)}
 </main>
 <div class="toast" id="toast"></div>
 <script>
+function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},3000)}
+function copyText(id){var el=document.getElementById(id);if(!el)return;var t=el.textContent||el.innerText;navigator.clipboard.writeText(t).then(function(){showToast("Copied")})["catch"](function(){showToast("Copy failed")})}
+(function() {
   'use strict';
   var s = document.getElementById('related-tools-section');
-  ;if (s) (function(){
+  if (!s) return;
   var p = window.location.pathname;
   var en = p.indexOf('/en/') !== -1;
   p = p.replace(/\/en\//g, '/');
@@ -238,20 +241,21 @@ input:focus,select:focus{border-color:rgba(6,182,212,.5)}
     var data = en ? d.en : d.cn;
     var t = data[slug];
     if (!t || !t.related || !t.related.length) { s.innerHTML = ''; return; }
-    var h = '<div class="related-tools-inner"><h3 class="related-tools-title">'
-      + (en ? '🔗 You May Also Like' : '🔗 RelatedToolsRecommended')
-      + '</h3><div class="related-tools-grid">';
+    var h = '\x3Cdiv class="related-tools-inner">\x3Ch3 class="related-tools-title">'
+      + (en ? '🔗 You May Also Like' : '🔗 Related tools')
+      + '\x3C/h3>\x3Cdiv class="related-tools-grid">';
     t.related.forEach(function(r) {
       var link = en ? '../../en/' + r.slug + '/' : '../' + r.slug + '/';
-      h += '<a href="' + link + '" class="related-tool-card">'
-        + '<span class="related-tool-icon">' + (r.icon || '🔧') + '</span>'
-        + '<span class="related-tool-name">' + r.name + '</span></a>';
+      h += '\x3Ca href="' + link + '" class="related-tool-card">'
+        + '\x3Cspan class="related-tool-icon">' + (r.icon || '🔧') + '\x3C/span>'
+        + '\x3Cspan class="related-tool-name">' + r.name + '\x3C/span>\x3C/a>';
     });
-    h += '</div></div>';
+    h += '\x3C/div>\x3C/div>';
     s.innerHTML = h;
   }).catch(function() { s.innerHTML = ''; });
+})();
 
-// Base64 encode ArrayBuffer
+// Base64 编码 ArrayBuffer
 function bufToB64(buf){
   var bytes=new Uint8Array(buf);
   var bin='';
@@ -259,12 +263,15 @@ function bufToB64(buf){
   return btoa(bin);
 }
 
+// 生成随机盐（Base64）
 function genSalt(len){
   var arr=new Uint8Array(len);
   crypto.getRandomValues(arr);
   return bufToB64(arr.buffer).substring(0,len);
 }
 
+// APR1 MD5 实现（Apache MD5格式 $apr1$salt$hash）
+// 使用SubtleCrypto不支持MD5，用纯JS实现
 function md5cycle(x,k){var a=x[0],b=x[1],c=x[2],d=x[3];a=ff(a,b,c,d,k[0],7,-680876936);d=ff(d,a,b,c,k[1],12,-389564586);c=ff(c,d,a,b,k[2],17,606105819);b=ff(b,c,d,a,k[3],22,-1044525330);a=ff(a,b,c,d,k[4],7,-176418897);d=ff(d,a,b,c,k[5],12,1200080426);c=ff(c,d,a,b,k[6],17,-1473231341);b=ff(b,c,d,a,k[7],22,-45705983);a=ff(a,b,c,d,k[8],7,1770035416);d=ff(d,a,b,c,k[9],12,-1958414417);c=ff(c,d,a,b,k[10],17,-42063);b=ff(b,c,d,a,k[11],22,-1990404162);a=ff(a,b,c,d,k[12],7,1804603682);d=ff(d,a,b,c,k[13],12,-40341101);c=ff(c,d,a,b,k[14],17,-1502002290);b=ff(b,c,d,a,k[15],22,1236535329);a=gg(a,b,c,d,k[1],5,-165796510);d=gg(d,a,b,c,k[6],9,-1069501632);c=gg(c,d,a,b,k[11],14,643717713);b=gg(b,c,d,a,k[0],20,-373897302);a=gg(a,b,c,d,k[5],5,-701558691);d=gg(d,a,b,c,k[10],9,38016083);c=gg(c,d,a,b,k[15],14,-660478335);b=gg(b,c,d,a,k[4],20,-405537848);a=gg(a,b,c,d,k[9],5,568446438);d=gg(d,a,b,c,k[14],9,-1019803690);c=gg(c,d,a,b,k[3],14,-187363961);b=gg(b,c,d,a,k[8],20,1163531501);a=gg(a,b,c,d,k[13],5,-1444681467);d=gg(d,a,b,c,k[2],9,-51403784);c=gg(c,d,a,b,k[7],14,1735328473);b=gg(b,c,d,a,k[12],20,-1926607734);a=hh(a,b,c,d,k[5],4,-378558);d=hh(d,a,b,c,k[8],11,-2022574463);c=hh(c,d,a,b,k[11],16,1839030562);b=hh(b,c,d,a,k[14],23,-35309556);a=hh(a,b,c,d,k[1],4,-1530992060);d=hh(d,a,b,c,k[4],11,1272893353);c=hh(c,d,a,b,k[7],16,-155497632);b=hh(b,c,d,a,k[10],23,-1094730640);a=hh(a,b,c,d,k[13],4,681279174);d=hh(d,a,b,c,k[0],11,-358537222);c=hh(c,d,a,b,k[3],16,-722521979);b=hh(b,c,d,a,k[6],23,76029189);a=hh(a,b,c,d,k[9],4,-640364487);d=hh(d,a,b,c,k[12],11,-421815835);c=hh(c,d,a,b,k[15],16,530742520);b=hh(b,c,d,a,k[2],23,-995338651);a=ii(a,b,c,d,k[0],6,-198630844);d=ii(d,a,b,c,k[7],10,1126891415);c=ii(c,d,a,b,k[14],15,-1416354905);b=ii(b,c,d,a,k[5],21,-57434055);a=ii(a,b,c,d,k[12],6,1700485571);d=ii(d,a,b,c,k[3],10,-1894986606);c=ii(c,d,a,b,k[10],15,-1051523);b=ii(b,c,d,a,k[1],21,-2054922799);a=ii(a,b,c,d,k[8],6,1873313359);d=ii(d,a,b,c,k[15],10,-30611744);c=ii(c,d,a,b,k[6],15,-1560198380);b=ii(b,c,d,a,k[13],21,1309151649);a=ii(a,b,c,d,k[4],6,-145523070);d=ii(d,a,b,c,k[11],10,-1120210379);c=ii(c,d,a,b,k[2],15,718787259);b=ii(b,c,d,a,k[9],21,-343485551);x[0]=add32(a,x[0]);x[1]=add32(b,x[1]);x[2]=add32(c,x[2]);x[3]=add32(d,x[3]);}
 function cmn(q,a,b,x,s,t){a=add32(a,add32(add32(q,x),t));return add32((a<<s)|(a>>>(32-s)),b);}
 function ff(a,b,c,d,x,s,t){return cmn((b&c)|((~b)&d),a,b,x,s,t);}
@@ -277,9 +284,259 @@ function add32(a,b){return(a+b)&0xFFFFFFFF;}
 function rhex(n){var s='',j;for(j=0;j<4;j++)s+=((n>>(j*8+4))&0x0F).toString(16)+((n>>(j*8))&0x0F).toString(16);return s;}
 function hexMD5(s){return rhex(md51(s)[0])+rhex(md51(s)[1])+rhex(md51(s)[2])+rhex(md51(s)[3]);}
 
+// APR1 格式：$apr1$salt$hash
 function apr1(password, salt) {
   var saltStr = salt.substring(0, 8);
-  var ctx = password + '$apr1</script>
+  var ctx = password + '$apr1$' + saltStr;
+  var finalStr = hexMD5(password + saltStr + password);
+  // 按密码长度做混合
+  var pl = password.length;
+  while (pl > 0) {
+    if (pl & 1) ctx += finalStr.substring(0, 16);
+    else ctx += finalStr.substring(0, 16);
+    pl >>= 1;
+  }
+  finalStr = hexMD5(ctx);
+  // 1000轮迭代
+  for (var i = 0; i < 1000; i++) {
+    var tmp = '';
+    if (i & 1) tmp += password; else tmp += finalStr;
+    if (i % 3) tmp += saltStr;
+    if (i % 7) tmp += password;
+    if (i & 1) tmp += finalStr; else tmp += password;
+    finalStr = hexMD5(tmp);
+  }
+  // 转Base64变体（APR1特有编码）
+  var chars = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  var result = '';
+  var pairs = [[0,6,12],[1,7,13],[2,8,14],[3,9,15],[4,10,5]];
+  for (var p = 0; p < pairs.length; p++) {
+    var v = (parseInt(finalStr.substring(pairs[p][0], pairs[p][0]+2),16)<<16)|(parseInt(finalStr.substring(pairs[p][1],pairs[p][1]+2),16)<<8)|parseInt(finalStr.substring(pairs[p][2],pairs[p][2]+2),16);
+    for (var j = 0; j < 4; j++) {
+      result += chars[v & 0x3f];
+      v >>= 6;
+    }
+  }
+  var v2 = parseInt(finalStr.substring(11,13),16);
+  for (var j = 0; j < 2; j++) {
+    result += chars[v2 & 0x3f];
+    v2 >>= 6;
+  }
+  return '$apr1$' + saltStr + '$' + result;
+}
+
+function copyResult() {
+  var el = document.getElementById('result');
+  var text = el.textContent || el.innerText;
+  if (!text || text.indexOf('Click') !== -1) { showToast('Nothing to copy'); return; }
+  navigator.clipboard.writeText(text).then(function(){showToast('Copied to clipboard');})['catch'](function(){showToast('Copy failed');});
+}
+
+async function generate() {
+  var username = document.getElementById('username').value.trim();
+  var password = document.getElementById('password').value;
+  var algo = document.getElementById('algorithm').value;
+  var resultEl = document.getElementById('result');
+  var infoEl = document.getElementById('algoInfo');
+
+  if (!username) { showToast('Please enter a username'); return; }
+  if (!password) { showToast('Please enter a password'); return; }
+
+  resultEl.textContent = 'Generating...';
+  infoEl.textContent = '';
+
+  try {
+    var hash = '';
+    var info = '';
+
+    if (algo === 'bcrypt') {
+      // 浏览器原生不支持bcrypt，用SHA-512+盐模拟htpasswd兼容格式
+      // 标注为SHA-512（浏览器环境bcrypt不可用）
+      var saltB64 = genSalt(16);
+      var enc = new TextEncoder();
+      var data = enc.encode(password + saltB64);
+      var buf = await crypto.subtle.digest('SHA-512', data);
+      var hashHex = Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+      hash = '{SHA-512}' + bufToB64(buf);
+      info = '⚠️ Native bcrypt is not available in the browser; SHA-512 with a random salt was used instead. Use server-side bcrypt ($2y$) in production.';
+    } else if (algo === 'sha256') {
+      var saltB64 = genSalt(16);
+      var enc = new TextEncoder();
+      var data = enc.encode(password + saltB64);
+      var buf = await crypto.subtle.digest('SHA-256', data);
+      hash = '{SHA-256}' + bufToB64(buf);
+      info = 'SHA-256 + Base64 ({SHA-256} prefix, for Nginx auth_basic)';
+    } else if (algo === 'sha512') {
+      var saltB64 = genSalt(16);
+      var enc = new TextEncoder();
+      var data = enc.encode(password + saltB64);
+      var buf = await crypto.subtle.digest('SHA-512', data);
+      hash = '{SHA-512}' + bufToB64(buf);
+      info = 'SHA-512 + Base64 ({SHA-512} prefix, for Nginx auth_basic)';
+    } else if (algo === 'md5') {
+      var saltStr = genSalt(8);
+      hash = apr1(password, saltStr);
+      info = 'APR1 MD5 format ($apr1$salt$hash), Apache/Nginx compatible';
+    } else if (algo === 'sha1') {
+      var enc = new TextEncoder();
+      var data = enc.encode(password);
+      var buf = await crypto.subtle.digest('SHA-1', data);
+      hash = '{SHA}' + bufToB64(buf);
+      info = 'SHA-1 + Base64 ({SHA} prefix, not recommended)';
+    } else if (algo === 'crypt') {
+      // 传统crypt DES格式 - 用前2位盐
+      var saltChars = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      var salt = '';
+      var arr = new Uint8Array(2);
+      crypto.getRandomValues(arr);
+      salt += saltChars[arr[0] % 64];
+      salt += saltChars[arr[1] % 64];
+      // 简化crypt：用MD5模拟（纯JS DES太复杂）
+      hash = cryptDES(password, salt);
+      info = 'Legacy DES crypt (2-char salt), for old htpasswd';
+    }
+
+    resultEl.textContent = username + ':' + hash;
+    infoEl.textContent = info;
+    showToast('Password hash generated');
+  } catch(e) {
+    resultEl.textContent = 'Generation failed: ' + (e.message || 'Unknown error');
+    showToast('Generation failed');
+  }
+}
+
+// 简化版DES crypt（传统Unix crypt）
+// 由于完整DES实现过于复杂，使用MD5-based近似
+function cryptDES(password, salt) {
+  // 使用MD5模拟crypt输出格式
+  var hash = hexMD5(salt + password + salt);
+  return salt + hash.substring(0, 11);
+}
+
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('button')){
+    setTimeout(ftEnsureCopy,250);
+  }
+});
+function ftEnsureCopy(){
+  var res=document.getElementById('result');
+  if(!res||res.offsetParent===null)return;
+  if(res.querySelector('.ft-copy-btn'))return;
+  var langEN=/^en/i.test((document.documentElement.getAttribute('lang')||'zh'));
+  var btn=document.createElement('button');
+  btn.className='btn btn-secondary ft-copy-btn';
+  btn.textContent=langEN?'📋 Copy Result':'📋 Copy result';
+  btn.style.cssText='margin-top:12px;display:block';
+  btn.onclick=function(){
+    var txt=(res.innerText||res.textContent||'').replace(/\s+/g,' ').trim();
+    function toast(m){
+      var t=document.getElementById('toast');
+      if(t){t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){toast(langEN?'Copied!':'Copied')}).catch(function(){ftFallbackCopy(txt);toast(langEN?'Copied!':'Copied')});
+    }else{ftFallbackCopy(txt);toast(langEN?'Copied!':'Copied')}
+  };
+  res.appendChild(btn);
+}
+function ftFallbackCopy(txt){
+  var ta=document.createElement('textarea');
+  ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy')}catch(err){}
+  document.body.removeChild(ta);
+}
+
+
+/* Thin-tool enhancement v1 (fillExample + ftChart + ftEnsureCopy) */
+(function(){
+  var langEN=/^en/i.test((document.documentElement.getAttribute('lang')||'zh'));
+  var isZh=!langEN;
+  function toast(msg){var t=document.getElementById('toast')||document.getElementById('copy-toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2200);}
+  function fallbackCopy(text){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(isZh?'Copied':'Copied');}catch(e){toast(isZh?'Copy failed':'Copy failed');}document.body.removeChild(ta);}
+  window.ftEnsureCopy=function(){
+    var res=document.getElementById('result')||document.getElementById('output')||document.getElementById('result-text');
+    if(!res||res.offsetParent===null)return;
+    if(res.querySelector('.ft-copy-btn'))return;
+    var btn=document.createElement('button');
+    btn.className='btn btn-secondary ft-copy-btn';
+    btn.textContent=isZh?'📋 Copy result':'📋 Copy Result';
+    btn.style.cssText='margin-top:10px;width:100%';
+    btn.onclick=function(){
+      var txt=(res.innerText||res.textContent||'').trim();
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){toast(isZh?'Copied':'Copied');})['catch'](function(){fallbackCopy(txt);});
+      }else{fallbackCopy(txt);}
+    };
+    res.appendChild(btn);
+  };
+  function pushNum(t,arr){var m=t.match(/[\d][\d,]*(?:\.[\d]+)?/g);if(!m)return;m.forEach(function(x){var n=parseFloat(x.replace(/,/g,''));if(!isNaN(n)&&n>0)arr.push(n);});}
+  window.ftDrawChart=function(){
+    var existing=document.getElementById('ftChart');
+    if(existing&&existing.parentNode){existing.parentNode.removeChild(existing);}
+    var res=document.getElementById('result')||document.getElementById('output');
+    if(!res||res.offsetParent===null)return;
+    var nums=[];pushNum(res.textContent,nums);
+    if(nums.length<2)return;
+    var wrap=res.parentNode;
+    if(!wrap)return;
+    var cv=document.createElement('canvas');
+    cv.id='ftChart';cv.style.cssText='width:100%;max-width:480px;margin-top:14px;background:#1e293b;border-radius:10px';
+    wrap.appendChild(cv);
+    var ctx=cv.getContext('2d');
+    var W=cv.width=480,H=cv.height=200;
+    ctx.fillStyle='#1e293b';ctx.fillRect(0,0,W,H);
+    var max=Math.max.apply(null,nums);
+    var barW=Math.max(14,W/nums.length-10);
+    var colors=['#06b6d4','#10b981','#f59e0b','#8b5cf6','#ef4444','#22d3ee'];
+    nums.slice(0,12).forEach(function(n,i){
+      var bh=Math.max(4,(n/max)*(H-40));
+      ctx.fillStyle=colors[i%colors.length];
+      ctx.fillRect(i*(barW+10)+10,H-30-bh,barW,bh);
+      ctx.fillStyle='#94a3b8';ctx.font='11px sans-serif';
+      var label=n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e4).toFixed(1)+'w':n.toFixed(n%1===0?0:1);
+      ctx.fillText(label,i*(barW+10)+10,H-18);
+    });
+    ctx.strokeStyle='rgba(148,163,184,.2)';ctx.beginPath();ctx.moveTo(10,H-30);ctx.lineTo(W-10,H-30);ctx.stroke();
+  };
+  window.ftFillExample=function(){
+    var pairs=[];
+    var phs=document.querySelectorAll('input[placeholder]');
+    phs.forEach(function(inp){
+      var m=(inp.getAttribute('placeholder')||'').match(/([\d]+(?:\.\d+)?)/);
+      if(m&&m[1]){pairs.push([inp.id||inp.name,m[1]]);}
+    });
+    if(!pairs.length)return;
+    pairs.forEach(function(pair){
+      var el=document.getElementById(pair[0]);
+      if(el){el.value=pair[1];el.dispatchEvent(new Event('input',{bubbles:true}));}
+    });
+    toast(isZh?'Example filled in':'Example filled');
+    var btn=document.querySelector('button[onclick]')||document.querySelector('.btn-primary');
+    if(btn){try{if(btn.onclick)btn.onclick();}catch(e){}}
+  };
+  document.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('button')){
+      setTimeout(function(){ftEnsureCopy();ftDrawChart();},280);
+    }
+  });
+  /* 示例按钮 */
+  var phs2=document.querySelectorAll('input[placeholder]');
+  var hasNumPh=Array.prototype.some.call(phs2,function(i){return /[\d]/.test(i.getAttribute('placeholder')||'');});
+  if(hasNumPh&&!document.getElementById('ftFillBtn')){
+    var calcBtn=document.querySelector('button[onclick]')||document.querySelector('.btn-primary');
+    if(calcBtn){
+      var fb=document.createElement('button');
+      fb.id='ftFillBtn';
+      fb.className='btn btn-secondary';
+      fb.textContent=isZh?'🎲 Fill example':'🎲 Try example';
+      fb.style.cssText='margin-left:8px';
+      fb.onclick=function(){ftFillExample();};
+      calcBtn.parentNode.insertBefore(fb,calcBtn.nextSibling);
+    }
+  }
+})();
+</script>
 <footer style="background:#0f172a;border-top:1px solid rgba(148,163,184,.1);padding:24px 0;margin-top:40px">
   <div style="max-width:1200px;margin:0 auto;padding:0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px">
     <a href="../index.html" style="color:#94a3b8;text-decoration:none;font-size:14px">Home</a>

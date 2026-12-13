@@ -214,6 +214,7 @@ a:hover{color:var(--accent-hover)}
 <div class="toast" id="toast"></div>
 
 <script>
+
 const STORAGE_KEY = 'flash-card-maker-cards';
 const MASTERED_KEY = 'flash-card-maker-mastered';
 
@@ -245,7 +246,7 @@ cards.push({front:f,back:b,id:Date.now()});
 saveCards(cards);
 document.getElementById('card-front-input').value='';
 document.getElementById('card-back-input').value='';
-showToast('卡片添加成功！');
+showToast('卡片已添加！');
 renderCards();
 }
 
@@ -255,7 +256,7 @@ document.getElementById('card-back-input').value='';
 }
 
 function deleteCard(id){
-if(!confirm('确定删除这张卡片吗？'))return;
+if(!confirm('确定删除这张卡片？'))return;
 var cards=getCards().filter(function(c){return c.id!==id});
 saveCards(cards);
 var m=getMastered();delete m[id];saveMastered(m);
@@ -271,10 +272,10 @@ renderCards();
 }
 
 function clearAllCards(){
-if(!confirm('确定清空所有卡片吗？此操作不可恢复！'))return;
+if(!confirm('确定删除全部卡片？此操作不可撤销！'))return;
 saveCards([]);saveMastered({});
 renderCards();
-showToast('所有卡片已清空');
+showToast('已清空所有卡片');
 }
 
 function shuffleCards(){
@@ -282,16 +283,16 @@ var cards=getCards();
 for(var i=cards.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=cards[i];cards[i]=cards[j];cards[j]=t}
 saveCards(cards);
 renderCards();
-showToast('卡片已随机打乱');
+showToast('卡片已打乱');
 }
 
 function exportCards(){
 var cards=getCards();
-if(cards.length===0){showToast('没有卡片可导出',true);return}
+if(cards.length===0){showToast('没有可导出的卡片',true);return}
 var blob=new Blob([JSON.stringify(cards,null,2)],{type:'application/json'});
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);
 a.download='flash-cards-'+new Date().toISOString().slice(0,10)+'.json';
-a.click();showToast('卡片已导出为JSON文件');
+a.click();showToast('卡片已导出为 JSON');
 }
 
 function renderCards(){
@@ -309,8 +310,8 @@ html+='<div class="flash-card'+(isMastered?' mastered':'')+'" id="card-'+c.id+'"
 html+='<div class="card-front">'+(i+1)+'. '+escHtml(c.front)+'</div>';
 html+='<div class="card-back">'+escHtml(c.back)+'</div>';
 html+='<div class="card-actions">';
-html+='<button class="btn-master" title="'+(isMastered?'取消掌握':'标记已掌握')+'" onclick="event.stopPropagation();toggleMastered('+c.id+')">'+(isMastered?'✓':'○')+'</button>';
-html+='<button class="btn-delete" title="删除" onclick="event.stopPropagation();deleteCard('+c.id+')">×</button>';
+html+='<button class="btn-master" title="'+(isMastered?'取消掌握标记':'标记为已掌握')+'" onclick="event.stopPropagation();toggleMastered('+c.id+')">'+(isMastered?'✓':'○')+'</button>';
+html+='<button class="btn-delete" title="Delete" onclick="event.stopPropagation();deleteCard('+c.id+')">×</button>';
 html+='</div></div>';
 });
 grid.innerHTML=html;
@@ -325,15 +326,14 @@ function escHtml(s){
 return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-// Study mode
 function startStudy(){
 var cards=getCards();
 var mastered=getMastered();
 var unmastered=cards.filter(function(c){return !mastered[c.id]});
 if(unmastered.length===0){
 var allMastered=cards.filter(function(c){return mastered[c.id]});
-if(allMastered.length===0){showToast('请先创建卡片',true);return}
-if(confirm('所有卡片都已掌握！是否重置掌握状态重新复习？')){
+if(allMastered.length===0){showToast('请先创建一些卡片',true);return}
+if(confirm('全部掌握！是否重置状态重新复习？')){
 saveMastered({});
 renderCards();
 startStudy();
@@ -361,12 +361,12 @@ document.getElementById('study-empty').style.display='block';
 document.getElementById('btn-start-study').style.display='inline-flex';
 document.getElementById('btn-stop-study').style.display='none';
 renderCards();
-showToast('复习结束！继续加油💪');
+showToast('复习结束！继续保持 💪');
 }
 
 function updateStudyCard(){
 if(currentStudyIndex>=currentStudyCards.length){
-showToast('🎉 本轮复习完成！所有卡片都过了一遍');
+showToast('🎉 Review complete! All cards reviewed');
 stopStudy();return;
 }
 var c=currentStudyCards[currentStudyIndex];
@@ -401,10 +401,9 @@ currentStudyIndex++;
 updateStudyCard();
 }
 
-// Load on page ready
 document.addEventListener('DOMContentLoaded',function(){
-renderCards();
-// Load ads});
+renderCards();});
+
 </script>
 <footer style="background:#0f172a;border-top:1px solid rgba(148,163,184,.1);padding:24px 0;margin-top:40px">
   <div style="max-width:1200px;margin:0 auto;padding:0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px">
