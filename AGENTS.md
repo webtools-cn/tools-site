@@ -24,12 +24,15 @@ tools-site/
 │   └── index.html
 ├── css/                    # 全局样式（极少用）
 ├── js/                     # 全局JS（极少用）
+│   └── feedback.js         # 全站反馈组件（所有页面必须引用，见第九节）
+├── feedback-worker/        # Cloudflare Worker + D1 反馈后端（源码）
 ├── scripts/                # 质检/批量脚本
 │   ├── check_js_syntax.py  # 门0: JS语法
 │   ├── check_consistency.py # 门0.5: 页面一致性
 │   ├── check_homepage.py   # 门8: 首页完整性
 │   ├── check_tool_pages_llm.py # 门9: 大模型质检
-│   └── check_functional.py # 门1: 功能验证
+│   ├── check_functional.py # 门1: 功能验证
+│   └── check_frontend_smoke.py # 前端冒烟：Playwright + 系统 Chrome
 ├── quality/                # 质检结果
 ├── .gsc-data/              # GSC数据
 ├── sitemap.xml
@@ -65,6 +68,9 @@ tools-site/
   <!-- toast通知组件 -->
   <!-- JS在底部 -->
   <script>...</script>
+  <!-- 反馈组件（必须，见第九节） -->
+  <script src="/js/feedback.js" defer></script>
+  <script data-cfasync="false" src="https://bauval.org/14/28e99420b45a68504b62b54801dec958"></script>
 </body>
 </html>
 ```
@@ -82,6 +88,7 @@ tools-site/
 3. **自检**：
    - `node -c` 验证JS语法
    - 交互元素 ≥ 3（输入+按钮+输出）
+   - 反馈组件引用存在：`<script src="/js/feedback.js" defer></script>`（紧挨广告脚本之前）
    - 浏览器实测功能正常
    - 移动端375px不崩
 4. **提交**：`git add` → `git commit -m "feat(<name>): 新增XXX工具"` → `git push`
@@ -150,3 +157,150 @@ docs: 文档更新
 ### 本机克隆方式（环境说明，非规范）
 该仓库较大（工作区约 239 MB / 完整历史约 934 MB），本机为 blobless 深度 1 克隆，
 `*.bak` 备份文件通过 sparse-checkout 排除。不要 gc 重写历史；补历史用 `git fetch --unshallow origin`，不要重新克隆。
+
+## 九、用户反馈系统（用户 2026-12-13 定为强制要求，优先级高于以上所有条款）
+
+### 必须存在
+```html
+<script src="/js/feedback.js" defer></script>
+<script data-cfasync="false" src="https://bauval.org/14/28e99420b45a68504b62b54801dec958"></script>
+```
+- **所有页面**（中文、英文、首页、分类页、静态页）都必须引用 `/js/feedback.js`；
+  位置：广告脚本的**正上方**，保证广告脚本仍是页面最后一个脚本。
+- **所有新工具**同样必须包含，`scripts/template.html` 模板已内置。
+- 漏掉的页面用幂等脚本补插：`python3 scripts/add_feedback_widget.py`。
+
+### 组件行为（不要改动）
+- 语言自动判断：`<html lang>` 以 zh 开头或非 `/en/` 路径 → 中文入口；
+  `/en/` 页面 → 英文入口。无需为英文版复制任何代码。
+- 组件为纯原生 JS（无外部依赖），样式自动适配深色主题，悬浮按钮在页面左下角。
+- 数据提交至 Cloudflare Worker：`https://feedback-api.free-toolbase.com/`，
+  存储在 Cloudflare D1 数据库 `feedback-db`（免费额度，无服务器运维）。
+- 后端源码在 `feedback-worker/`（worker.js / schema.sql / wrangler.toml），
+  部署：`cd feedback-worker && npx wrangler deploy`。
+
+### 管理后台（查看/整理反馈）
+- 地址：`https://feedback-api.free-toolbase.com/admin`
+- 管理令牌存放在本地 `feedback-worker/.admin-token`（已在 .gitignore，**禁止提交**）；
+  轮换令牌：`cd feedback-worker && npx wrangler secret put ADMIN_TOKEN`
+- 后台支持：按「待处理/已处理」筛选、一键标记处理状态、导出 CSV。
+  建议每周梳理一次：将用户反馈分类汇总 → 安排修复/优化 → 标记已处理。
+- 维护备用：Cloudflare Dashboard → Workers & Pages → D1 → `feedback-db` 可直接执行 SQL。
+- 定期检查积压：查询 `status = 'new'` 的条数，积压过多时优先梳理。
+
+### 禁止
+1. 删除、注释或改动 `/js/feedback.js` 引用（任何重构、模板生成、批量替换都必须保留）。
+2. 修改反馈接口域名或 zone ID，或在页面中直连其他反馈服务。
+3. 同一页面引入第二套反馈组件（旧的 GitHub Issues 组件已废弃，不得再恢复）。
+4. 把管理令牌写入页面、仓库或任何可公开访问的位置。
+
+## 十、UI/UX 设计与页面优化规范（2026-12-13 定稿）
+
+> 适用范围：本项目及后续同类静态工具站。About 页 CN/EN 是首个样板页。
+
+### 10.1 设计令牌（统一）
+
+| 角色 | 值 |
+|:--|:--|
+| 页面背景 | `#0f172a` |
+| 卡片/面板 | `#1e293b` |
+| 次级面板 | `#162136` |
+| 主文字 | `#e2e8f0` / `#f1f5f9` |
+| 次要文字 | `#94a3b8` |
+| 弱文字 | `#64748b` |
+| 强调色 | `#06b6d4` / `#22d3ee` |
+| 边框 | `rgba(148,163,184,.12)` |
+| 圆角 | 卡片 14px，控件 9-10px |
+| 容器 | `max-width:1120px`，桌面 24px、移动 16px 边距 |
+| 断点 | 960px（双栏转单栏）、720px（统计 4→2、卡片 2→1） |
+
+- 字体：系统 sans；正文 16px / line-height 1.7；正文最大 72ch。
+- 按钮最小高度 44px；必须保留 `:focus-visible` 2px 轮廓。
+- 动画只用于状态反馈，150-300ms；必须支持 `prefers-reduced-motion`。
+- 禁止用 emoji 作为结构性图标；优先内联 SVG 或纯文字标记。
+
+### 10.2 页面结构
+
+- 统一顺序：`header` → `breadcrumb` → `main`（hero + content）→ `footer`。
+- 双栏布局必须是 `1fr + 300px` 且**右侧有真实内容**；没有侧栏时使用单栏。
+  禁止出现 `main-grid` 只有左侧内容、右侧空 300px 的布局。
+- About/静态页推荐：hero + 4 个统计卡 + 正文卡片 + 侧栏信息卡 + FAQ。
+- FAQ 使用原生 `<details>/<summary>`，全页只出现一次；Schema `FAQPage` 必须与可见 FAQ 同步。
+- 不得遗留未闭合 `div`、空 `.seo-content`、重复空 FAQ、失效 related-tools 脚本。
+- 嵌套页的静态资源必须使用根路径：favicon 用 `/favicon.svg`，反馈脚本用 `/js/feedback.js`；
+  不得再用相对 `favicon.svg`（会导致工具页 404，冒烟脚本会判失败）。
+
+### 10.3 内容一致性
+
+- 工具数量、分类数量必须与首页一致；当前为 **3,475+ 工具、16 个分类**，不得混用 1300+/3400+。
+- 隐私/广告表述必须真实：站点使用 GA 统计和第三方广告；核心输入数据在浏览器本地处理，
+  少数依赖外部数据的工具需说明数据来源。禁止写“无跟踪、无广告”等与事实不符的表述。
+- About 页的使命、分类、FAQ 必须与站点实际功能一致，不得使用通用工具页 FAQ 冒充站点 FAQ。
+
+### 10.4 改造流程（强制）
+
+1. 先用 `ui-ux-pro-max` 规则库确认视觉方向与可访问性要求。
+2. 只改 1 个代表页（优先 About 或 Top 工具页），桌面 1440 + 移动 375 截图验证。
+3. 通过后再按批次推广；每批抽样 3-5 页，不一次性改全站。
+4. 任何重构都必须保留：GA、Bing 验证、广告脚本、`/js/feedback.js`、canonical、OG、hreflang、JSON-LD。
+5. 不得改 URL；不得用 `aggregateRating`；不得引入外部 JS 库。
+
+### 10.5 参考样板
+
+- `about/index.html`、`en/about/index.html`
+- 截图：`quality/qa-about-desktop-20261213.png`、`quality/qa-about-mobile-20261213.png`、
+  `quality/qa-en-about-desktop-20261213.png`
+
+## 十一、前端验证与技能规范（2026-12-13 实测）
+
+> 原则：**没跑过的检查不能写成通过**。验证结论必须带命令、截图或报告路径。
+
+### 11.1 每次改页面的最低验证
+
+1. `node -c` 或 `python3 scripts/check_js_syntax.py` 验证 JS 语法。
+2. 启动本地服务，打开改动页：
+   - HTTP 200、title 非空、H1 非空
+   - 无 JS `pageerror`；第三方统计/广告网络失败只记录，不冒充页面错误
+   - 反馈按钮 `.ftb-fb-btn` 可见
+   - FAQ 可展开
+   - 375px 下 `scrollWidth <= innerWidth`，无横向滚动
+   - 同源资源不得 4xx/5xx（favicon、反馈脚本、CSS/JS 都算）
+   - **工具页必须额外做一次主操作**：输入有效值 → 点击主按钮 → 输出发生变化；
+     不能只验证“页面能打开”
+3. 保存桌面/移动截图到 `quality/`。
+4. 批量改动后再抽样 3-5 页；push 后线上验证 1 页。
+
+### 11.2 已验证可用的技能 / 工具
+
+| 名称 | 状态 | 用法 |
+|:--|:--|:--|
+| `ui-ux-pro-max` v1.0.0（官方市场，nextlevelbuilder） | 已安装、规则库可用；市场包只有 SKILL.md，无 `search.py` | 设计方向、配色/字体/布局/可访问性检查表 |
+| `webapp-testing` v1.0.0（官方市场） | 已安装；市场包无脚本，需 Python Playwright + 系统 Chrome；本项目已实测通过 | 前端功能、截图、Console、响应式验证 |
+| `Design Review` v0.1.0（Qoder 官方，10 skills） | 已安装；当前会话未暴露其技能，脚本还缺 `@playwright/test`、`@axe-core/playwright`、`yaml` | **待启用**：需要新会话并安装 Node 依赖后再作为强制项 |
+| `site-audit` v1.0.0（已安装） | 已安装；本机 selftest 有 1 项失败（凭据目录大小写变体） | **可选**：人工安全/SEO 审查；失败未修复前不得写成全绿 |
+| `browser-use`（内置） | 已验证 | 外部 Chrome 手动/半自动走查 |
+| `ui-ux-pro-max` 之外的 `frontend-design` | 已验证 | 视觉方向与实现规范 |
+
+### 11.3 项目内一键冒烟
+
+```bash
+# 首次准备（不下载浏览器，复用系统 Chrome）
+python3 -m venv /tmp/ftb-pw-venv
+/tmp/ftb-pw-venv/bin/pip install playwright
+
+# 运行
+/tmp/ftb-pw-venv/bin/python scripts/check_frontend_smoke.py \
+  --base-url http://127.0.0.1:8765 \
+  --pages /about/ /en/about/
+```
+
+- 报告：`quality/frontend-smoke/report.json`
+- 退出码：`0` 通过、`1` 有失败、`2` 未安装 Playwright。
+- Console 里的第三方统计/广告 `ERR_CONNECTION_CLOSED` 记录为 warning，不直接判失败；
+  但页面自身 `pageerror` 必须为 0。
+
+### 11.4 不可伪造
+
+- 没跑 `check_frontend_smoke.py`、没看截图、没验证交互，不得写“已验证”。
+- `Design Review`、`site-audit` 未完成依赖/自检前，只能写“已安装，待启用”，不能写“通过”。
+- 发现测试工具自身失败时，先报告工具问题，不得把工具失败算成页面通过。
