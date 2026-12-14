@@ -96,7 +96,8 @@ def build_md(new_dir, prev_dir):
     lines = [f'# Bing 搜索表现复盘 — {os.path.basename(os.path.normpath(new_dir))}', '']
     src = os.path.join(new_dir, 'source.md')
     if os.path.exists(src):
-        lines += ['## 数据来源', open(src, encoding='utf-8').read().strip(), '']
+        src_lines = [ln for ln in open(src, encoding='utf-8').read().splitlines() if not ln.startswith('# ')]
+        lines += ['## 数据来源', '\n'.join(src_lines).strip(), '']
     sections = [
         ('keywords.csv', '检索词'),
         ('pages.csv', '页面'),
