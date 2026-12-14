@@ -216,6 +216,8 @@ docs: 文档更新
 
 - 字体：系统 sans；正文 16px / line-height 1.7；正文最大 72ch。
 - 按钮最小高度 44px；必须保留 `:focus-visible` 2px 轮廓。
+- 每个页面 `<head>` 必须包含明暗两套 `theme-color`（dark `#0f172a` / light `#f8fafc`，
+  带 `media="(prefers-color-scheme: ...)"`）；`scripts/template.html` 已内置，新页面照抄。
 - 动画只用于状态反馈，150-300ms；必须支持 `prefers-reduced-motion`。
 - 禁止用 emoji 作为结构性图标；优先内联 SVG 或纯文字标记。
 
