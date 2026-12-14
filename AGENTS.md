@@ -277,7 +277,7 @@ docs: 文档更新
 | `ui-ux-pro-max` v1.0.0（官方市场，nextlevelbuilder） | 已安装、规则库可用；市场包只有 SKILL.md，无 `search.py` | 设计方向、配色/字体/布局/可访问性检查表 |
 | `webapp-testing` v1.0.0（官方市场） | 已安装；市场包无脚本，需 Python Playwright + 系统 Chrome；本项目已实测通过 | 前端功能、截图、Console、响应式验证 |
 | `Design Review` v0.1.0（Qoder 官方，10 skills） | 已安装；当前会话未暴露其技能，脚本还缺 `@playwright/test`、`@axe-core/playwright`、`yaml` | **待启用**：需要新会话并安装 Node 依赖后再作为强制项 |
-| `site-audit` v1.0.0（已安装） | 已安装；本机 selftest 有 1 项失败（凭据目录大小写变体） | **可选**：人工安全/SEO 审查；失败未修复前不得写成全绿 |
+| `site-audit` v1.0.0（官方市场插件，八方旅客；2026-12-13 安装并实测） | **可用**：全流程（probe→检测→verify→report）已跑通；selftest 135/136（1 项 macOS 大小写变体守卫失败，已知缺陷）；`ci-hygiene` 在本仓崩溃（已知缺陷） | 独立安全/质量审查，详见 11.5；结果按机密材料保管 |
 | `browser-use`（内置） | 已验证 | 外部 Chrome 手动/半自动走查 |
 | `ui-ux-pro-max` 之外的 `frontend-design` | 已验证 | 视觉方向与实现规范 |
 
@@ -302,5 +302,54 @@ python3 -m venv /tmp/ftb-pw-venv
 ### 11.4 不可伪造
 
 - 没跑 `check_frontend_smoke.py`、没看截图、没验证交互，不得写“已验证”。
-- `Design Review`、`site-audit` 未完成依赖/自检前，只能写“已安装，待启用”，不能写“通过”。
+- `Design Review` 未完成依赖前只能写“已安装，待启用”。`site-audit` 已实测可用（见 11.5），但其 selftest 非全绿（1 项已知失败）：引用结论必须带退出码与未跑项，不得写“全部通过”。
 - 发现测试工具自身失败时，先报告工具问题，不得把工具失败算成页面通过。
+
+### 11.5 站点独立审查：site-audit（2026-12-13 首轮实测）
+
+- **调用方式**：会话里直接说「审一遍我的站 / 帮我看看这个网站有什么毛病 / 复查上次修复有没有回归」，
+  或调用技能 `site-audit:site-audit`。技能只读不改站、不修 bug、不提交代码。
+- **模式自动判定**：给仓库路径 = 白盒（48 项）；只给 URL = 黑盒（17 项，必须 `--authorized`）；
+  两者都给 = 白盒 + 「产物 vs 线上」对照。
+- **插件根目录**（升级后路径会变，按 SKILL.md 第 0 步重新定位；Skill 形态则是 SKILL.md 所在目录）：
+  `~/.qoder-cn/plugins/cache/qoder-marketplace/site-audit/1.0.0`
+- **标准流程**（`--out` 必须放在被审仓库之外，否则脚本会拒跑 exit 4）：
+
+  ```bash
+  ROOT="~/.qoder-cn/plugins/cache/qoder-marketplace/site-audit/1.0.0"
+  OUT="~/workspace/site-audit-runs/free-toolbase-$(date +%Y-%m-%d)"
+  node "$ROOT/bin/audit.mjs" probe --out "$OUT" --repo ~/workspace/tools-site \
+       --dist ~/workspace/tools-site --url https://free-toolbase.com/ \
+       --authorized "站点所有者（用户本人）"
+  # 依次跑（顺序无依赖）：build-forensics / injection / content-contract / gates /
+  #   pipeline-trust / ci-hygiene / live-and-edge / surface，均带 --out "$OUT"
+  node "$ROOT/bin/audit.mjs" ledger verify --out "$OUT" --mode whitebox
+  node "$ROOT/bin/audit.mjs" ledger report --out "$OUT"
+  ```
+
+- **退出码语义**：`0` 通过 · `1` 有发现 · `2` 部分未跑 · `3` 完全没跑 · `4` 用法错误。
+  `2/3/4` 不是通过；转述报告必须带退出码与「本轮未跑」清单。
+- **默认关闭、需用户明确同意的项**：`--probe-links`（向第三方站发请求）、
+  `--check-protection`（拿本机 gh 登录态访问 GitHub API）。账本跨轮：下一轮先
+  `git diff --stat <上轮 sha>..HEAD`，LIVE-3 依赖上一轮的 `served-snapshot.json`。
+- **已知工具缺陷**（引用结论时如实说明，不得当成站点问题）：
+  1. selftest 136 项断言失败 1 项：macOS 大小写不敏感文件系统下，`~/.SSH/ID_RSA`
+     等大小写变体在文件不存在时绕过私有区黑名单（`scripts/lib/scratch.mjs` 的
+     `normPath` 只在 Windows 下做小写归一）。
+  2. `ci-hygiene` 在本仓崩溃（`testFiles is not iterable`，`scripts/ci-hygiene.mjs:139`），
+     exit 3 如实记未跑，不得当通过。
+  3. 口径噪音：BLD-4 会把 bookmarklet 工具页的 `javascript:` 链接当异常；LIVE-1 会对
+     预期内的 GTM 报发现；产物遍历有 400 页上限，结论只覆盖已扫到的页。
+- **首轮基线（2026-12-13 round 1）**：48/48 项入账 → 发现 16 / 未跑 20 / 通过 12；
+  账本在 `~/workspace/site-audit-runs/free-toolbase-2026-12-13/`，
+  报告 `report-1.md`（按机密材料保管，勿贴公开 issue/群聊）。主要结论：PIPE-6 工作树
+  7,580 处未提交改动（反馈组件未上线）；HDR-1/4 缺 CSP 等响应头（GitHub Pages 需边缘层
+  解决）；SEO-2 14 页 JSON-LD 非法；CI-1 GITHUB_TOKEN 权限过宽。
+- **修复复验（2026-12-13 round 2）**：修复 40 页 48 处非法 JSON-LD（粘连标签拆分、转义
+  修复、截断补全、占位符用可见 FAQ 补全）、404 页加 `noindex`、文档本机路径清理。
+  复验：全库 26,383 个 ld+json 块仅剩 `scripts/template.html` 占位符（模板设计如此）；
+  `surface` 复跑 SEO-2 转**通过**；`build-forensics` 的 404 项消失；JS 语法门禁
+  3726/3726 通过；复验账本 `~/workspace/site-audit-runs/free-toolbase-2026-12-13-r2/`
+  （verify exit 2 = 部分项未跑，非通过）。注意：`accessibility-checker` 的 `href="#"`
+  是 textarea 示例代码，BLD-2 属误报，勿改。
+- **定位**：site-audit 是补充审查，不替代 11.1 的最低验证与 11.3 冒烟；两类结果分开记录。
