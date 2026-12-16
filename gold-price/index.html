@@ -34,6 +34,7 @@ h1{font-size:1.7rem;margin-bottom:8px}
 .range-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
 .range-tab{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:.88rem}
 .range-tab.active{background:rgba(6,182,212,.18);border-color:#22d3ee;color:#22d3ee}
+.range-hint{color:var(--text2);font-size:.82rem;margin:-8px 0 12px}
 #chartWrap{width:100%;overflow:hidden}
 #chart{width:100%;height:260px;display:block}
 .msg{color:var(--text2);font-size:.9rem;text-align:center;padding:18px 0;line-height:1.7}
@@ -97,6 +98,7 @@ footer{background:var(--card-bg);border-top:1px solid var(--border);padding:20px
     <button class="range-tab" data-days="90">90 天</button>
     <button class="range-tab" data-days="365">365 天</button>
   </div>
+  <div class="range-hint" id="rangeHint"></div>
   <div id="chartWrap"><svg id="chart" viewBox="0 0 640 260" preserveAspectRatio="none" role="img" aria-label="黄金价格走势图"></svg></div>
   <div class="msg" id="chartMsg"></div>
   <div class="stats">
@@ -167,8 +169,11 @@ footer{background:var(--card-bg);border-top:1px solid var(--border);padding:20px
     var svg=document.getElementById('chart');
     var msg=document.getElementById('chartMsg');
     while(svg.firstChild)svg.removeChild(svg.firstChild);
-    var data=history.slice(-days);
+    var cutoff=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
+    var data=history.filter(function(x){return x.d>=cutoff});
     document.getElementById('statCount').textContent=data.length+' 点';
+    var rh=document.getElementById('rangeHint');
+    if(rh)rh.textContent='近 '+days+' 天：区间内 '+data.length+' 个数据点'+(history.length&&data.length===history.length?'（已包含全部 '+history.length+' 个历史点，数据自 '+history[0].d+' 起逐日累积，切换更大区间暂时显示相同数据）':'');
     if(data.length<2){
       document.getElementById('statHigh').textContent='--';
       document.getElementById('statLow').textContent='--';
