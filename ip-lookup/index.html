@@ -266,26 +266,70 @@ function doLookup() {
   lookupIPInfo(ip);
 }
 
+function fetchJSONTimeout(url, ms) {
+  return new Promise(function(resolve, reject) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function() { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, ms);
+    fetch(url, ctrl ? { signal: ctrl.signal } : {})
+      .then(function(r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(d) { clearTimeout(timer); resolve(d); })
+      .catch(function(e) { clearTimeout(timer); reject(e); });
+  });
+}
+function normalizeGeo(src, d) {
+  if (src === 'ipwho.is') {
+    return {
+      city: d.city || '-',
+      region: d.region || '-',
+      country: d.country || '-',
+      org: (d.connection && (d.connection.org || d.connection.isp)) || '-',
+      timezone: (d.timezone && (d.timezone.id || d.timezone.utc)) || '-',
+      lng: d.longitude != null ? d.longitude : '-',
+      lat: d.latitude != null ? d.latitude : '-'
+    };
+  }
+  return {
+    city: d.city || '-',
+    region: d.region || '-',
+    country: d.country_name || d.country || '-',
+    org: d.org || '-',
+    timezone: d.timezone || '-',
+    lng: d.longitude != null ? d.longitude : '-',
+    lat: d.latitude != null ? d.latitude : '-'
+  };
+}
+function renderGeo(ip, g) {
+  var resultArea = document.getElementById('resultArea');
+  if (!resultArea) return;
+  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
+  html += ipInfoCard('IP地址', ip);
+  html += ipInfoCard('城市', g.city);
+  html += ipInfoCard('地区', g.region);
+  html += ipInfoCard('国家', g.country);
+  html += ipInfoCard('运营商', g.org);
+  html += ipInfoCard('时区', g.timezone);
+  html += ipInfoCard('经度', g.lng);
+  html += ipInfoCard('纬度', g.lat);
+  html += '</div>';
+  resultArea.innerHTML = html;
+  showToast('查询完成');
+}
 function lookupMyIP() {
   var resultArea = document.getElementById('resultArea');
-  if (resultArea) {
-    resultArea.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8">正在查询本机IP地址...</div>';
-  }
-  fetch('https://api.ipify.org?format=json')
-    .then(function(r) { return r.json(); })
+  if (resultArea) resultArea.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8">正在查询本机IP地址...</div>';
+  fetchJSONTimeout('https://ipwho.is/', 8000)
     .then(function(data) {
-      var ip = data.ip;
-      document.getElementById('ipInput').value = ip;
-      if (typeof lookup === 'function') lookup();
-      else lookupIPInfo(ip);
+      if (!data || data.success === false || !data.ip) throw new Error('bad response');
+      document.getElementById('ipInput').value = data.ip;
+      renderGeo(data.ip, normalizeGeo('ipwho.is', data));
     })
     .catch(function() {
-      fetch('https://api.ipify.org?format=text')
-        .then(function(r) { return r.text(); })
+      fetchJSONTimeout('https://api.ipify.org?format=json', 5000)
+        .then(function(d) { return d.ip || Promise.reject(new Error('no ip')); })
+        .catch(function() { return fetch('https://checkip.amazonaws.com').then(function(r) { return r.text(); }).then(function(t) { return t.trim(); }); })
         .then(function(ip) {
           document.getElementById('ipInput').value = ip;
-          if (typeof lookup === 'function') lookup();
-          else lookupIPInfo(ip);
+          lookupIPInfo(ip);
         })
         .catch(function() {
           if (resultArea) resultArea.innerHTML = '<div style="color:#f87171">查询失败，请检查网络连接</div>';
@@ -297,24 +341,21 @@ function lookupIPInfo(ip) {
   var resultArea = document.getElementById('resultArea');
   if (!resultArea) return;
   resultArea.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8">正在查询IP信息...</div>';
-  fetch('https://ipapi.co/' + ip + '/json/')
-    .then(function(r) { return r.json(); })
+  var clean = String(ip).replace(/[^0-9a-fA-F:.]/g, '');
+  fetchJSONTimeout('https://ipapi.co/' + encodeURIComponent(clean) + '/json/', 6000)
     .then(function(data) {
-      var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
-      html += ipInfoCard('IP地址', ip);
-      html += ipInfoCard('城市', data.city || '-');
-      html += ipInfoCard('地区', data.region || '-');
-      html += ipInfoCard('国家', data.country_name || '-');
-      html += ipInfoCard('运营商', data.org || '-');
-      html += ipInfoCard('时区', data.timezone || '-');
-      html += ipInfoCard('经度', data.longitude || '-');
-      html += ipInfoCard('纬度', data.latitude || '-');
-      html += '</div>';
-      resultArea.innerHTML = html;
-      showToast('查询完成');
+      if (!data || data.error) throw new Error('ipapi error');
+      renderGeo(clean, normalizeGeo('ipapi', data));
     })
     .catch(function() {
-      resultArea.innerHTML = '<div style="color:#f87171">IP信息查询失败</div>';
+      return fetchJSONTimeout('https://ipwho.is/' + encodeURIComponent(clean), 8000)
+        .then(function(data) {
+          if (!data || data.success === false || !data.ip) throw new Error('ipwho error');
+          renderGeo(clean, normalizeGeo('ipwho.is', data));
+        });
+    })
+    .catch(function() {
+      resultArea.innerHTML = '<div style="color:#f87171">IP信息查询失败，请稍后重试</div>';
       showToast('查询失败');
     });
 }

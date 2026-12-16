@@ -516,33 +516,45 @@ document.getElementById('citySuggestions').style.display='none';
 return;
 }
 searchTimeout=setTimeout(function(){
-fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(q))
-.then(function(r){return r.json();})
-.then(function(data){
 var container=document.getElementById('citySuggestions');
-container.innerHTML='';
-if(data.length===0){
-container.style.display='none';
-return;
+function showSuggestions(list){
+  container.innerHTML='';
+  if(!list||!list.length){container.style.display='none';return;}
+  list.forEach(function(item){
+    var div=document.createElement('div');
+    div.className='city-suggestion';
+    div.textContent=item.label;
+    div.addEventListener('click',function(){
+      document.getElementById('latInput').value=parseFloat(item.lat).toFixed(4);
+      document.getElementById('lngInput').value=parseFloat(item.lon).toFixed(4);
+      document.getElementById('cityInput').value=item.name;
+      container.style.display='none';
+      calculateSunTimes();
+    });
+    container.appendChild(div);
+  });
+  container.style.display='block';
 }
-data.forEach(function(item){
-var div=document.createElement('div');
-div.className='city-suggestion';
-div.textContent=item.display_name;
-div.addEventListener('click',function(){
-document.getElementById('latInput').value=parseFloat(item.lat).toFixed(4);
-document.getElementById('lngInput').value=parseFloat(item.lon).toFixed(4);
-document.getElementById('cityInput').value=item.display_name.split(',')[0];
-container.style.display='none';
-calculateSunTimes();
-});
-container.appendChild(div);
-});
-container.style.display='block';
-})
-.catch(function(){
-document.getElementById('citySuggestions').style.display='none';
-});
+function nominatimFallback(){
+  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var tm=setTimeout(function(){if(ctrl)ctrl.abort();},5000);
+  return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(q), ctrl?{signal:ctrl.signal}:{})
+    .then(function(r){return r.json();})
+    .then(function(data){clearTimeout(tm);return (data||[]).map(function(it){return {label:it.display_name,name:it.display_name.split(',')[0],lat:it.lat,lon:it.lon};});})
+    .catch(function(){clearTimeout(tm);return [];});
+}
+fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=5&language=zh&format=json')
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var res=(data&&data.results)||[];
+    var list=res.map(function(it){
+      var parts=[it.name]; if(it.admin1&&it.admin1!==it.name)parts.push(it.admin1); if(it.country)parts.push(it.country);
+      return {label:parts.join(', '),name:it.name,lat:it.latitude,lon:it.longitude};
+    });
+    if(list.length){showSuggestions(list);return;}
+    return nominatimFallback().then(showSuggestions);
+  })
+  .catch(function(){ return nominatimFallback().then(showSuggestions); });
 },400);
 });
 
