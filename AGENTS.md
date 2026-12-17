@@ -124,7 +124,7 @@ docs: 文档更新
 4. 未经验证就push
 5. 新工具不写英文版
 6. 在工具页加`alert()`（用toast组件）
-7. 引入任何外部JS库（含CDN）
+7. 引入任何外部JS库（含CDN）——**例外**：经用户批准、下载到本地随仓库提交的库，见第十二节
 
 ## 八、广告与第三方 ID（用户 2026-12-10 定为底线，优先级高于以上所有条款）
 
@@ -355,3 +355,29 @@ python3 -m venv /tmp/ftb-pw-venv
   （verify exit 2 = 部分项未跑，非通过）。注意：`accessibility-checker` 的 `href="#"`
   是 textarea 示例代码，BLD-2 属误报，勿改。
 - **定位**：site-audit 是补充审查，不替代 11.1 的最低验证与 11.3 冒烟；两类结果分开记录。
+
+## 十二、本地内置第三方库与命理/起名工具（2026-12-18 用户批准）
+
+> 例外于第七条「禁止引入外部 JS 库」：**下载到本地随仓库提交**（不走 CDN），仅对应工具页加载。
+
+| 文件 | 来源 / 许可 | 使用页面 |
+|:--|:--|:--|
+| `js/lib/lunar.js` | 6tail/lunar-javascript v1.7.9（MIT，附 `js/lib/lunar-javascript.LICENSE`） | 八字排盘（农历/节气/干支/大运）、八字起名（八字五行）、紫微页（农历闰月校验） |
+| `js/lib/iztro.min.js` | SylarLong/iztro v2.7.1（MIT，附 `js/lib/iztro.LICENSE`） | 紫微斗数排盘（十二宫/四化/大限流年） |
+| `js/data/naming-chars.json` | 通用规范汉字表+拼音+笔画+五行（ben-hua/general_standard_chinese，Apache-2.0）含人名字频与性别倾向（wainshine/Chinese-Names-Corpus，Apache-2.0） | 八字起名 |
+| `js/data/naming-candidates.json` | 《诗经》《楚辞》《论语》原句出处（chinese-poetry/chinese-poetry，MIT）∩ 真人姓名语料 | 八字起名 |
+
+规则：
+- 新引入任何外部库必须先把许可证文件一并存入 `js/lib/`（保留原版权头），并经用户同意；
+- 不得改用 CDN 引用，不得把库引用加入全站模板（仅对应工具页加载）；
+- 升级库时同步更新许可证文件并重跑回归验证。
+
+已上线工具（CN+EN 四页成套）：
+
+| 工具 | 页面 | 说明 |
+|:--|:--|:--|
+| 八字排盘 | `/bazi-calculator/` · `/en/bazi-calculator/` | 公历/农历输入，立春定年、节气定月，四柱/五行/十神藏干/纳音/空亡/大运；晚子时换日可切换 |
+| 紫微斗数排盘 | `/ziwei-doushu/` · `/en/ziwei-doushu/` | 十二宫命盘、主星辅星亮度、生年四化、五行局、大限/流年/小限（iztro 排盘） |
+| 八字起名 | `/bazi-name-generator/` · `/en/bazi-name-generator/` | 八字五行补缺 + 诗经楚辞论语出处 + 声调声母韵母 + 性别用字倾向（不做五格打分，页面有说明） |
+
+口径要求：这类工具只做**客观排盘/筛选**，不做吉凶断语；页面必须带「仅供传统文化研究与娱乐参考」免责声明；不得编造古籍出处。
