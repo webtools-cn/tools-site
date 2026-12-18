@@ -48,6 +48,19 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text-secondary)}
 .btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
 .hint{font-size:13px;color:var(--text-secondary);line-height:1.7;margin-top:10px}
+.recent{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-secondary)}
+.recent button{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:inherit;min-height:44px}
+.recent button:hover{border-color:var(--primary);color:var(--primary)}
+.recent .clr{color:#64748b}
+.explain{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;line-height:1.85;color:var(--text-secondary)}
+.explain b{color:var(--text)}
+.sub-hint{font-weight:400;font-size:12px;color:#64748b;margin-left:6px}
+.gloss{margin-top:14px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text-secondary)}
+.gloss summary{cursor:pointer;color:var(--primary-hover);font-weight:600;font-size:13.5px;min-height:24px}
+.gloss dl{margin-top:8px}
+.gloss dt{color:var(--text);font-weight:600;margin-top:8px;font-size:13px}
+.gloss dd{margin-left:0;font-size:13px;line-height:1.8}
+.gloss .tg{display:inline-block;color:var(--text);font-weight:600;margin-right:4px}
 .result{background:var(--card-bg);border-radius:14px;padding:22px;border:1px solid rgba(6,182,212,.25);margin-bottom:20px}
 .result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .result-head .title{color:var(--primary-hover);font-weight:600;font-size:15px}
@@ -103,7 +116,7 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
 <header><a href="/en/">🧰 Free ToolBase</a><div class="lang-switch"><a href="/bazi-calculator/">中文</a></div></header>
 <main>
 <h1>☯️ BaZi Calculator</h1>
-<p class="subtitle">Enter a Gregorian or Chinese lunar birth date to get the Four Pillars, Five Elements, Ten Gods and 10-year luck cycles — following the solar-term rules.</p>
+<p class="subtitle">Enter a Gregorian or Chinese lunar birth date to get the Four Pillars — plus a plain-English summary of your Day Master, Five Elements balance and luck cycles.</p>
 
 <div class="card">
   <div class="seg" role="tablist" aria-label="Calendar type">
@@ -141,7 +154,8 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="btn" id="calcBtn">Calculate Chart</button>
     <button type="button" class="btn ghost" id="resetBtn">Reset</button>
   </div>
-  <p class="hint">Rules: year pillar starts at Lichun (Start of Spring), months switch at Jie solar terms; the Five Elements count uses the four stems and four primary branch elements (8 characters). Everything is computed locally in your browser.</p>
+  <p class="hint">Rules: year pillar starts at Lichun (Start of Spring), months switch at Jie solar terms; the Five Elements count uses the four stems and four primary branch elements (8 characters). Everything is computed locally in your browser; your inputs are saved in this browser and restored next time.</p>
+  <div class="recent" id="recent" hidden></div>
 </div>
 
 <section class="result" id="result" style="display:none" aria-live="polite">
@@ -150,13 +164,40 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="copy-btn" id="copyBtn">Copy result</button>
   </div>
   <p class="summary-line" id="summaryLine"></p>
+  <div class="explain" id="plain"></div>
   <div class="pillars" id="pillars"></div>
-  <h3 class="dy-title">Five Elements (stems + primary branch elements)</h3>
+  <h3 class="dy-title">Five Elements <span class="sub-hint">= how many of the 8 characters belong to each element</span></h3>
   <div id="wxStats"></div>
   <div class="fact-grid" id="facts"></div>
-  <div class="dy-title">Luck Cycles (10 years each)</div>
+  <div class="dy-title">Luck Cycles (10 years each) <span class="sub-hint">= ten-year life stages; outlined = the one you are in this year</span></div>
   <p class="summary-line" id="dayunLine" style="margin-bottom:8px"></p>
   <div class="dy-wrap" id="dayunWrap"></div>
+  <details class="gloss">
+    <summary>Plain-English glossary: what are pillars, Ten Gods, hidden stems, Na Yin, Void, luck cycles? (click to expand)</summary>
+    <dl>
+      <dt>Four Pillars (Year / Month / Day / Hour)</dt>
+      <dd>Each of the birth year, month, day and hour is written as a heavenly stem and earthly branch — four pillars, eight characters. By tradition: Year pillar = ancestors and childhood; Month = parents and youth; Day = yourself and midlife; Hour = children and later life.</dd>
+      <dt>Day Master (日主)</dt>
+      <dd>The heavenly stem of the day pillar. It represents "you" — every other stem and branch is read in relation to it.</dd>
+      <dt>Ten Gods (天干十神)</dt>
+      <dd>Ten relationship names for the other stems relative to the Day Master (not good/bad labels):<br>
+        <span class="tg">Friend</span>peers, independence, collaboration and competition　<span class="tg">Rob Wealth</span>drive, socialising, spending<br>
+        <span class="tg">Eating God</span>talent, expression, enjoying life　<span class="tg">Hurting Officer</span>creativity, edge, dislike of restraint<br>
+        <span class="tg">Indirect Wealth</span>flowing money, investment, popularity　<span class="tg">Direct Wealth</span>earned income, practicality, thrift<br>
+        <span class="tg">Seven Killings</span>boldness, pressure, rivalry　<span class="tg">Direct Officer</span>rules, responsibility, reputation<br>
+        <span class="tg">Indirect Resource</span>unusual skills, intuition, reflection　<span class="tg">Direct Resource</span>learning, shelter, kindness</dd>
+      <dt>Hidden stems (藏干)</dt>
+      <dd>Each earthly branch "hides" one to three stems — its potential inner strength. The small bracket next to each shows its Ten God relative to the Day Master.</dd>
+      <dt>Na Yin (纳音)</dt>
+      <dd>A traditional element-name paired with each of the 60 stem-branch combinations (e.g. "furnace fire", "spring water") — a folk reference.</dd>
+      <dt>Void (空亡)</dt>
+      <dd>The two branches missing from the current ten-day cycle — a traditional reference marker.</dd>
+      <dt>Luck cycles (大运)</dt>
+      <dd>Ten-year periods starting from the Month pillar, running forward or backward by gender and year-stem polarity. The starting age comes from the distance to the nearest solar term (about three days per year). They are often read as the changing backdrop of a life stage.</dd>
+      <dt>Tai Yuan / Ming Gong / Shen Gong</dt>
+      <dd>Three auxiliary stem-branch positions used in traditional study: the conception month and two positions derived from birth month and hour.</dd>
+    </dl>
+  </details>
 </section>
 
 <section class="about">
@@ -279,6 +320,108 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
   }
 
   var lastText = '';
+  var STEM_TRAIT = {
+    '甲':'Jia Wood, like a tall tree: upright, ambitious, a natural leader',
+    '乙':'Yi Wood, like a flower or vine: gentle, flexible, resilient, good at adapting',
+    '丙':'Bing Fire, like the sun: warm, outgoing, generous, expressive',
+    '丁':'Ding Fire, like a lamp: delicate, warm, focused, sensitive',
+    '戊':'Wu Earth, like a mountain: steady, tolerant, trustworthy',
+    '己':'Ji Earth, like a field: meticulous, practical, caring',
+    '庚':'Geng Metal, like a blade: decisive, firm, loyal, strong execution',
+    '辛':'Xin Metal, like jade: refined, sensitive, tasteful, proud',
+    '壬':'Ren Water, like a sea: broad-minded, clever, big-picture, freedom-loving',
+    '癸':'Gui Water, like rain: reserved, graceful, delicate, intuitive'
+  };
+
+  // ===== Local history =====
+  var LS_FORM = 'ftb_bazi_en_form_v1', LS_HIST = 'ftb_bazi_en_hist_v1';
+  function collectForm(){
+    return {
+      mode: solarMode ? 'solar' : 'lunar',
+      solarDate: $('solarDate').value, birthTime: $('birthTime').value,
+      gender: $('gender').value, lateZi: $('lateZi').checked,
+      lYear: lYear.value, lMonth: lMonth.value, lDay: lDay.value, lLeap: $('lLeap').checked
+    };
+  }
+  function applyForm(f){
+    if (!f) return;
+    solarMode = f.mode !== 'lunar';
+    $('tabSolar').classList.toggle('on', solarMode);
+    $('tabLunar').classList.toggle('on', !solarMode);
+    $('solarBox').hidden = !solarMode;
+    $('lunarBox').hidden = solarMode;
+    if (f.solarDate) $('solarDate').value = f.solarDate;
+    if (f.birthTime) $('birthTime').value = f.birthTime;
+    if (f.gender) $('gender').value = f.gender;
+    if (typeof f.lateZi === 'boolean') $('lateZi').checked = f.lateZi;
+    if (f.lYear) lYear.value = f.lYear;
+    if (f.lMonth) lMonth.value = f.lMonth;
+    updateLeapCell();
+    if (f.lLeap && !$('lLeap').disabled) $('lLeap').checked = true;
+    if (f.lDay) lDay.value = f.lDay;
+  }
+  function formKey(f){
+    return [f.mode, f.mode === 'lunar' ? (f.lYear + '-' + f.lMonth + '-' + f.lDay + '-' + (f.lLeap ? 1 : 0)) : f.solarDate, f.birthTime, f.gender, f.lateZi ? 1 : 0].join('|');
+  }
+  function formLabel(f){
+    var g = f.gender === '男' ? 'M' : 'F';
+    if (f.mode === 'lunar') return 'Lunar ' + f.lYear + '-' + f.lMonth + '-' + f.lDay + (f.lLeap ? ' leap' : '') + ' ' + f.birthTime + ' ' + g;
+    return 'Solar ' + f.solarDate + ' ' + f.birthTime + ' ' + g;
+  }
+  function saveHist(f){
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_HIST) || '[]');
+      var k = formKey(f);
+      arr = arr.filter(function(x){ return x.k !== k; });
+      arr.unshift({ k: k, label: formLabel(f), f: f });
+      localStorage.setItem(LS_HIST, JSON.stringify(arr.slice(0, 6)));
+    } catch(e) {}
+  }
+  function readHist(){
+    try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch(e) { return []; }
+  }
+  function renderRecent(){
+    var arr = readHist();
+    var box = $('recent');
+    if (!box) return;
+    if (!arr.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var htm = '<span>Recent:</span>';
+    arr.forEach(function(x, i){ htm += '<button type="button" data-i="' + i + '">' + x.label.replace(/[<>&]/g, '') + '</button>'; });
+    htm += '<button type="button" class="clr" id="recentClear">Clear</button>';
+    box.innerHTML = htm;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-i]'), function(b){
+      b.addEventListener('click', function(){
+        var it = readHist()[+b.getAttribute('data-i')];
+        if (!it) return;
+        applyForm(it.f);
+        calc();
+      });
+    });
+    var c = $('recentClear');
+    if (c) c.addEventListener('click', function(){
+      try { localStorage.removeItem(LS_HIST); localStorage.removeItem(LS_FORM); } catch(e) {}
+      renderRecent();
+      showToast('Local history cleared');
+    });
+  }
+
+  function renderPlain(ec, cnt, missing, maxCnt, yun, curDy){
+    var dm = ec.getDayGan();
+    var dmWx = WX_KEY[ec.getDayWuXing().charAt(0)];
+    var over = WX_ORDER.filter(function(k){ return cnt[k] === maxCnt && maxCnt > 0; });
+    var txt = 'In one sentence: your <b>Day Master is ' + dm + ' ' + dmWx + '</b> — ' + (STEM_TRAIT[dm] || '') + '. (The Day Master is "you"; every Ten God and element is read relative to it.) ';
+    txt += 'The Five Elements in your chart: ' + WX_ORDER.map(function(k){ return WX_KEY[k] + ' × ' + cnt[k]; }).join(', ') + '.';
+    if (missing.length) txt += ' <b>' + missing.map(function(k){ return WX_KEY[k]; }).join(', ') + '</b> does not appear' + (missing.length > 1 ? '' : 's') + ' — in folk naming people often "supplement what is missing", for reference.';
+    else txt += ' All five are present.';
+    if (over.length) txt += ' <b>' + over.map(function(k){ return WX_KEY[k]; }).join(', ') + '</b> is on the high side.';
+    txt += ' ';
+    txt += 'Your luck cycles begin <b>' + yun.getStartYear() + ' y ' + yun.getStartMonth() + ' m ' + yun.getStartDay() + ' d after birth</b> (from ' + yun.getStartSolar().toYmd() + '), ten years each. ';
+    var y = new Date().getFullYear();
+    if (curDy) txt += 'This year (' + y + ') you are in <b>' + curDy.getGanZhi() + '</b> (' + curDy.getStartAge() + '–' + curDy.getEndAge() + ' yrs, from ' + curDy.getStartYear() + '). ';
+    txt += 'Read the pillars like an ID card: Year = childhood and ancestors, Month = youth and parents, Day = yourself and midlife, Hour = later life and children. Unfamiliar terms are explained in the glossary under the chart.';
+    $('plain').innerHTML = txt;
+  }
 
   function calc(){
     var solar;
@@ -350,14 +493,26 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     $('dayunLine').textContent = startTxt;
     var list = yun.getDaYun();
     var curYear = new Date().getFullYear();
-    var dh = '';
+    var dh = '', curDy = null;
     for (var i = 0; i < list.length; i++) {
       var dy = list[i];
       if (!dy.getGanZhi()) continue;
-      var now = (curYear >= dy.getStartYear() && curYear <= dy.getEndYear()) ? ' now' : '';
-      dh += '<div class="dy' + now + '"><b>' + dy.getGanZhi() + '</b>' + dy.getStartAge() + '–' + dy.getEndAge() + ' yrs<br>from ' + dy.getStartYear() + '</div>';
+      var isNow = (curYear >= dy.getStartYear() && curYear <= dy.getEndYear());
+      if (isNow) curDy = dy;
+      dh += '<div class="dy' + (isNow ? ' now' : '') + '"><b>' + dy.getGanZhi() + '</b>' + dy.getStartAge() + '–' + dy.getEndAge() + ' yrs<br>from ' + dy.getStartYear() + '</div>';
     }
     $('dayunWrap').innerHTML = dh || '<span class="hint">Not enough data</span>';
+
+    // Plain-English summary
+    renderPlain(ec, cnt, missing, maxCnt, yun, curDy);
+
+    // Save form + history locally
+    try {
+      var f = collectForm();
+      localStorage.setItem(LS_FORM, JSON.stringify(f));
+      saveHist(f);
+      renderRecent();
+    } catch(e) {}
 
     $('summaryLine').innerHTML = 'Gregorian <b>' + solar.toYmd() + '</b> · Lunar <b>' + lunar.toString() + '</b> · <b>' + (isMale ? 'Male' : 'Female') + '</b> · Four Pillars <b>' + pillars.map(function(p){ return p.gan + p.zhi; }).join(' ') + '</b>';
 
@@ -384,7 +539,14 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     } else { showToast('Clipboard not supported'); }
   });
 
-  calc();
+  // Init: restore saved input + render recent list + auto-calculate
+  (function init(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_FORM) || 'null'); } catch(e) {}
+    if (saved) { try { applyForm(saved); } catch(e) {} }
+    renderRecent();
+    calc();
+  })();
 })();
 </script>
 <script src="/js/feedback.js" defer></script>

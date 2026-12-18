@@ -49,6 +49,12 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text-secondary)}
 .btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
 .hint{font-size:13px;color:var(--text-secondary);line-height:1.7;margin-top:10px}
+.recent{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-secondary)}
+.recent button{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:inherit;min-height:44px}
+.recent button:hover{border-color:var(--primary);color:var(--primary)}
+.recent .clr{color:#64748b}
+.explain{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.85;color:var(--text-secondary)}
+.explain b{color:var(--text)}
 .result{background:var(--card-bg);border-radius:14px;padding:20px;border:1px solid rgba(6,182,212,.25);margin-bottom:20px}
 .result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .result-head .title{color:var(--primary-hover);font-weight:600;font-size:15px}
@@ -143,7 +149,8 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="btn" id="genBtn">Generate Names</button>
     <button type="button" class="btn ghost" id="moreBtn" hidden>More names</button>
   </div>
-  <p class="hint">Candidate names are real given names found in the Shijing / Chuci / Analects, cross-checked against a large name corpus. The Five Elements count uses the four stems and four primary branch elements. Results are a naming reference only — check dialect pronunciation and family preferences before deciding.</p>
+  <p class="hint">Candidate names are real given names found in the Shijing / Chuci / Analects, cross-checked against a large name corpus. The Five Elements count uses the four stems and four primary branch elements. Results are a naming reference only — check dialect pronunciation and family preferences before deciding. Your inputs are saved in this browser and restored next time.</p>
+  <div class="recent" id="recent" hidden></div>
 </div>
 
 <section class="result" id="result" style="display:none" aria-live="polite">
@@ -152,6 +159,7 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="copy-btn" id="copyBtn" style="padding:8px 14px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:13px;min-height:38px;font-family:inherit">Copy this batch</button>
   </div>
   <p class="summary-line" id="summaryLine"></p>
+  <div class="explain" id="plain"></div>
   <div class="wx-mini" id="wxMini"></div>
   <p class="needs-line" id="needsLine"></p>
   <div class="name-grid" id="nameGrid"></div>
@@ -376,6 +384,99 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     state.lastList = list;
   }
 
+  // ===== Local history =====
+  var LS_FORM = 'ftb_bazi_naming_en_form_v1', LS_HIST = 'ftb_bazi_naming_en_hist_v1';
+  function collectForm(){
+    return {
+      surname: $('surname').value, gender: $('gender').value, skipBirth: $('skipBirth').checked,
+      mode: solarMode ? 'solar' : 'lunar', solarDate: $('solarDate').value, birthTime: $('birthTime').value,
+      timeUnknown: $('timeUnknown').checked, lYear: lYear.value, lMonth: lMonth.value, lDay: lDay.value, lLeap: $('lLeap').checked
+    };
+  }
+  function applyForm(f){
+    if (!f) return;
+    if (f.surname) $('surname').value = f.surname;
+    if (f.gender) $('gender').value = f.gender;
+    if (typeof f.skipBirth === 'boolean') { $('skipBirth').checked = f.skipBirth; $('birthArea').hidden = f.skipBirth; }
+    solarMode = f.mode !== 'lunar';
+    $('tabSolar').classList.toggle('on', solarMode);
+    $('tabLunar').classList.toggle('on', !solarMode);
+    $('solarBox').hidden = !solarMode;
+    $('lunarBox').hidden = solarMode;
+    if (f.solarDate) $('solarDate').value = f.solarDate;
+    if (f.birthTime) $('birthTime').value = f.birthTime;
+    if (typeof f.timeUnknown === 'boolean') $('timeUnknown').checked = f.timeUnknown;
+    if (f.lYear) lYear.value = f.lYear;
+    if (f.lMonth) lMonth.value = f.lMonth;
+    updateLeapCell();
+    if (f.lLeap && !$('lLeap').disabled) $('lLeap').checked = true;
+    if (f.lDay) lDay.value = f.lDay;
+  }
+  function formKey(f){
+    return [f.surname, f.gender, f.skipBirth ? 1 : 0, f.mode, f.mode === 'lunar' ? (f.lYear + '-' + f.lMonth + '-' + f.lDay + '-' + (f.lLeap ? 1 : 0)) : f.solarDate, f.birthTime, f.timeUnknown ? 1 : 0].join('|');
+  }
+  function formLabel(f){
+    var s = f.surname + ' · ' + (f.gender === '男' ? 'M' : 'F');
+    if (f.skipBirth) return s + ' · no birth data';
+    var d = f.mode === 'lunar' ? ('Lunar ' + f.lYear + '-' + f.lMonth + '-' + f.lDay + (f.lLeap ? ' leap' : '')) : ('Solar ' + f.solarDate);
+    return s + ' · ' + d + ' ' + f.birthTime + (f.timeUnknown ? ' hour?' : '');
+  }
+  function saveHist(f){
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_HIST) || '[]');
+      var k = formKey(f);
+      arr = arr.filter(function(x){ return x.k !== k; });
+      arr.unshift({ k: k, label: formLabel(f), f: f });
+      localStorage.setItem(LS_HIST, JSON.stringify(arr.slice(0, 6)));
+    } catch(e) {}
+  }
+  function readHist(){
+    try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch(e) { return []; }
+  }
+  function renderRecent(){
+    var arr = readHist();
+    var box = $('recent');
+    if (!box) return;
+    if (!arr.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var htm = '<span>Recent:</span>';
+    arr.forEach(function(x, i){ htm += '<button type="button" data-i="' + i + '">' + x.label.replace(/[<>&]/g, '') + '</button>'; });
+    htm += '<button type="button" class="clr" id="recentClear">Clear</button>';
+    box.innerHTML = htm;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-i]'), function(b){
+      b.addEventListener('click', function(){
+        var it = readHist()[+b.getAttribute('data-i')];
+        if (!it) return;
+        applyForm(it.f);
+        run();
+      });
+    });
+    var c = $('recentClear');
+    if (c) c.addEventListener('click', function(){
+      try { localStorage.removeItem(LS_HIST); localStorage.removeItem(LS_FORM); } catch(e) {}
+      renderRecent();
+      showToast('Local history cleared');
+    });
+  }
+
+  function renderPlain(birth){
+    var el = $('plain');
+    if (!el) return;
+    if (!birth) {
+      el.innerHTML = 'No birth data is fine: names are ranked by <b>sound</b> (tone/cadence, varied initials and finals) + <b>literary source</b> (lines from the Shijing, Chuci and Analects) + <b>homophone filter</b>. Each card shows the chapter and the original line.';
+      return;
+    }
+    var cnt = birth.cnt;
+    var missing = WX.filter(function(k){ return cnt[k] === 0; });
+    var minV = Math.min(cnt.金, cnt.木, cnt.水, cnt.火, cnt.土);
+    var weak = WX.filter(function(k){ return cnt[k] === minV && minV > 0; });
+    var t = 'Plain takeaway: in the baby\'s chart the Five Elements are ' + WX.map(function(k){ return WX_EN[k] + ' ' + cnt[k]; }).join(', ') + '. ';
+    if (missing.length) t += '<b>' + missing.map(function(k){ return WX_EN[k]; }).join(' and ') + '</b> ' + (missing.length > 1 ? 'are' : 'is') + ' missing, so by the folk "supplement what is missing" habit the names below favour those elements; ';
+    else t += 'all five are present, so names favour the weakest element (' + weak.map(function(k){ return WX_EN[k]; }).join(', ') + '); ';
+    t += 'they are also ranked for easy sound and a classical source. This is one folk naming heuristic, not destiny — likeability, writing and pronunciation matter just as much.';
+    el.innerHTML = t;
+  }
+
   function run(){
     var sur = ($('surname').value || '').trim();
     if (!/^[\u4e00-\u9fa5]{1,2}$/.test(sur)) { showToast('Please enter a 1–2 character Chinese surname'); return; }
@@ -408,6 +509,15 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
       $('needsLine').innerHTML = 'Tip: fill in the birth time to enable Five Elements balancing; skipping it still works.';
     }
     state.needs = needs;
+    renderPlain(birth);
+
+    // Save form + history locally
+    try {
+      var f = collectForm();
+      localStorage.setItem(LS_FORM, JSON.stringify(f));
+      saveHist(f);
+      renderRecent();
+    } catch(e) {}
 
     var btn = $('genBtn');
     btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = 'Loading data…';
@@ -443,6 +553,14 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
       navigator.clipboard.writeText(txt).then(function(){ showToast('Copied'); }, function(){ showToast('Copy failed'); });
     } else { showToast('Clipboard not supported'); }
   });
+
+  // Init: restore saved input + render recent list (no auto-generate, wait for click)
+  (function init(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_FORM) || 'null'); } catch(e) {}
+    if (saved) { try { applyForm(saved); } catch(e) {} }
+    renderRecent();
+  })();
 })();
 </script>
 <script src="/js/feedback.js" defer></script>

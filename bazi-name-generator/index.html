@@ -49,6 +49,12 @@ select:focus,input:focus{outline:none;border-color:var(--primary)}
 .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text-secondary)}
 .btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
 .hint{font-size:13px;color:var(--text-secondary);line-height:1.7;margin-top:10px}
+.recent{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-secondary)}
+.recent button{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:inherit;min-height:44px}
+.recent button:hover{border-color:var(--primary);color:var(--primary)}
+.recent .clr{color:#64748b}
+.explain{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.85;color:var(--text-secondary)}
+.explain b{color:var(--text)}
 .result{background:var(--card-bg);border-radius:14px;padding:20px;border:1px solid rgba(6,182,212,.25);margin-bottom:20px}
 .result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .result-head .title{color:var(--primary-hover);font-weight:600;font-size:15px}
@@ -143,7 +149,8 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="btn" id="genBtn">开始起名</button>
     <button type="button" class="btn ghost" id="moreBtn" hidden>换一批</button>
   </div>
-  <p class="hint">名字候选全部取自《诗经》《楚辞》《论语》原文语料；五行按四柱天干与地支本气统计。结果仅供起名参考，请结合家族辈分、方言读音与个人喜好决定。</p>
+  <p class="hint">名字候选全部取自《诗经》《楚辞》《论语》原文语料；五行按四柱天干与地支本气统计。结果仅供起名参考，请结合家族辈分、方言读音与个人喜好决定。输入会保存在本机浏览器，下次打开自动恢复。</p>
+  <div class="recent" id="recent" hidden></div>
 </div>
 
 <section class="result" id="result" style="display:none" aria-live="polite">
@@ -152,6 +159,7 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     <button type="button" class="copy-btn" id="copyBtn" style="padding:8px 14px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:13px;min-height:38px;font-family:inherit">复制本批名字</button>
   </div>
   <p class="summary-line" id="summaryLine"></p>
+  <div class="explain" id="plain"></div>
   <div class="wx-mini" id="wxMini"></div>
   <p class="needs-line" id="needsLine"></p>
   <div class="name-grid" id="nameGrid"></div>
@@ -388,6 +396,99 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     state.lastList = list;
   }
 
+  // ===== 本地历史记录 =====
+  var LS_FORM = 'ftb_bazi_naming_form_v1', LS_HIST = 'ftb_bazi_naming_hist_v1';
+  function collectForm(){
+    return {
+      surname: $('surname').value, gender: $('gender').value, skipBirth: $('skipBirth').checked,
+      mode: solarMode ? 'solar' : 'lunar', solarDate: $('solarDate').value, birthTime: $('birthTime').value,
+      timeUnknown: $('timeUnknown').checked, lYear: lYear.value, lMonth: lMonth.value, lDay: lDay.value, lLeap: $('lLeap').checked
+    };
+  }
+  function applyForm(f){
+    if (!f) return;
+    if (f.surname) $('surname').value = f.surname;
+    if (f.gender) $('gender').value = f.gender;
+    if (typeof f.skipBirth === 'boolean') { $('skipBirth').checked = f.skipBirth; $('birthArea').hidden = f.skipBirth; }
+    solarMode = f.mode !== 'lunar';
+    $('tabSolar').classList.toggle('on', solarMode);
+    $('tabLunar').classList.toggle('on', !solarMode);
+    $('solarBox').hidden = !solarMode;
+    $('lunarBox').hidden = solarMode;
+    if (f.solarDate) $('solarDate').value = f.solarDate;
+    if (f.birthTime) $('birthTime').value = f.birthTime;
+    if (typeof f.timeUnknown === 'boolean') $('timeUnknown').checked = f.timeUnknown;
+    if (f.lYear) lYear.value = f.lYear;
+    if (f.lMonth) lMonth.value = f.lMonth;
+    updateLeapCell();
+    if (f.lLeap && !$('lLeap').disabled) $('lLeap').checked = true;
+    if (f.lDay) lDay.value = f.lDay;
+  }
+  function formKey(f){
+    return [f.surname, f.gender, f.skipBirth ? 1 : 0, f.mode, f.mode === 'lunar' ? (f.lYear + '-' + f.lMonth + '-' + f.lDay + '-' + (f.lLeap ? 1 : 0)) : f.solarDate, f.birthTime, f.timeUnknown ? 1 : 0].join('|');
+  }
+  function formLabel(f){
+    var s = '姓 ' + f.surname + ' · ' + f.gender;
+    if (f.skipBirth) return s + ' · 不看生辰';
+    var d = f.mode === 'lunar' ? ('农历 ' + f.lYear + '年' + f.lMonth + '月' + f.lDay + '日' + (f.lLeap ? '(闰)' : '')) : ('公历 ' + f.solarDate);
+    return s + ' · ' + d + ' ' + f.birthTime + (f.timeUnknown ? ' 时辰不详' : '');
+  }
+  function saveHist(f){
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_HIST) || '[]');
+      var k = formKey(f);
+      arr = arr.filter(function(x){ return x.k !== k; });
+      arr.unshift({ k: k, label: formLabel(f), f: f });
+      localStorage.setItem(LS_HIST, JSON.stringify(arr.slice(0, 6)));
+    } catch(e) {}
+  }
+  function readHist(){
+    try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch(e) { return []; }
+  }
+  function renderRecent(){
+    var arr = readHist();
+    var box = $('recent');
+    if (!arr.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var htm = '<span>最近记录：</span>';
+    arr.forEach(function(x, i){ htm += '<button type="button" data-i="' + i + '">' + x.label.replace(/[<>&]/g, '') + '</button>'; });
+    htm += '<button type="button" class="clr" id="recentClear">清除记录</button>';
+    box.innerHTML = htm;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-i]'), function(b){
+      b.addEventListener('click', function(){
+        var it = readHist()[+b.getAttribute('data-i')];
+        if (!it) return;
+        applyForm(it.f);
+        run();
+      });
+    });
+    var c = $('recentClear');
+    if (c) c.addEventListener('click', function(){
+      try { localStorage.removeItem(LS_HIST); localStorage.removeItem(LS_FORM); } catch(e) {}
+      renderRecent();
+      showToast('已清除本地记录');
+    });
+  }
+
+  function renderPlain(birth, needs){
+    var el = $('plain');
+    if (!el) return;
+    if (!birth) {
+      el.innerHTML = '没有填生辰也没关系：本页会按「<b>读音顺口</b>（声调平仄、声母韵母错落）+ <b>出处有典</b>（《诗经》《楚辞》《论语》原句）+ <b>谐音避雷</b>」来挑名字。每个名字下面都能看到它出自哪篇哪句诗。';
+      return;
+    }
+    var cnt = birth.cnt;
+    var missing = WX.filter(function(k){ return cnt[k] === 0; });
+    var minV = Math.min(cnt.金, cnt.木, cnt.水, cnt.火, cnt.土);
+    var weak = WX.filter(function(k){ return cnt[k] === minV && minV > 0; });
+    var t = '先说人话结论：宝宝的八字五行里 ';
+    t += WX.map(function(k){ return k + '有 ' + cnt[k] + ' 个'; }).join('，') + '。';
+    if (missing.length) t += ' 其中 <b>' + missing.join('、') + '</b> 没有出现，按民间「缺什么补什么」的习惯，下面的名字会优先用这两个五行的常用字；';
+    else t += ' 五行俱全，下面优先补最少的 <b>' + weak.join('、') + '</b>；';
+    t += ' 同时按读音顺口、有诗文出处的原则排序。这只是民俗起名的一种参考思路，并不代表「命中注定」，喜欢、好写、好念好记同样重要。';
+    el.innerHTML = t;
+  }
+
   function run(){
     var sur = ($('surname').value || '').trim();
     if (!/^[\u4e00-\u9fa5]{1,2}$/.test(sur)) { showToast('请输入 1–2 个汉字的姓氏'); return; }
@@ -419,6 +520,15 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
       $('needsLine').innerHTML = '提示：填写出生时间可启用「五行补缺」排序；不填也不影响诗文取字。';
     }
     state.needs = needs;
+    renderPlain(birth, needs);
+
+    // 本地保存：表单 + 最近记录
+    try {
+      var f = collectForm();
+      localStorage.setItem(LS_FORM, JSON.stringify(f));
+      saveHist(f);
+      renderRecent();
+    } catch(e) {}
 
     var btn = $('genBtn');
     btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '加载字库…';
@@ -455,8 +565,15 @@ footer a{color:var(--text-secondary);text-decoration:none;margin:0 6px}
     } else { showToast('浏览器不支持自动复制'); }
   });
 
-  // 首次不自动生成，加载数据等待点击
-  void 0;
+  // 初始化：恢复上次输入 + 渲染最近记录（不自动生成，等用户点击按钮）
+  (function init(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_FORM) || 'null'); } catch(e) {}
+    if (saved) { try { applyForm(saved); } catch(e) {} }
+    renderRecent();
+    var skip = $('skipBirth').checked;
+    if (skip) $('birthArea').hidden = true;
+  })();
 })();
 </script>
 <script src="/js/feedback.js" defer></script>
