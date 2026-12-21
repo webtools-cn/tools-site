@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>工时计算器 - 在线计算工作时长/加班时间</title>
   <meta name="description" content="免费在线工时计算器，输入上下班时间即可算出每日工作时长和加班时间，自动扣除午休，支持多次打卡记录并导出CSV报表。">
   <meta property="og:title" content="工时计算器 - 在线计算工作时长/加班时间">
@@ -26,388 +27,197 @@
   </script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-9W1157EBQV"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9W1157EBQV');</script>
-  <style>
-    :root {
-      --primary: #06b6d4;
-      --primary-hover: #4338CA;
-      --primary-light: #22d3ee;
-      --bg: #0f172a;
-      --card-bg: #1e293b;
-      --text: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --border: rgba(148,163,184,.1);
-      --success: #10B981;
-      --warning: #F59E0B;
-      --danger: #EF4444;
-      --radius: 12px;
-      --shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
-      --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      min-height: 100vh;
-    }
-    header {
-      background: var(--card-bg);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    header a {
-      text-decoration: none;
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 20px;
-    }
-    header nav { display: flex; gap: 16px; flex-wrap: wrap; }
-    header nav a {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      transition: color 0.2s;
-    }
-    header nav a:hover { color: var(--primary); }
-    .container { max-width: 800px; margin: 0 auto; padding: 24px 16px 48px; }
-    h1 {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text);
-      margin-bottom: 8px;
-    }
-    .subtitle {
-      color: var(--text-secondary);
-      font-size: 15px;
-      margin-bottom: 28px;
-    }
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-    }
-    .card h2 {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .time-entry {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 12px;
-      align-items: end;
-      margin-bottom: 12px;
-      padding: 12px;
-      background: var(--bg);
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    @media (max-width: 500px) {
-      .time-entry {
-        grid-template-columns: 1fr 1fr;
-      }
-      .time-entry .btn-remove { grid-column: span 2; }
-    }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-    .field input {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 15px;
-      font-family: inherit;
-      transition: border-color 0.2s;
-      background: var(--card-bg);
-    }
-    .field input:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-light);
-    }
-    .btn {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-family: inherit;
-      white-space: nowrap;
-    }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-outline {
-      background: var(--card-bg);
-      color: var(--primary);
-      border: 1px solid var(--primary);
-    }
-    .btn-outline:hover { background: var(--primary-light); }
-    .btn-remove {
-      background: var(--card-bg);
-      color: var(--danger);
-      border: 1px solid var(--border);
-      padding: 10px 16px;
-      font-size: 18px;
-    }
-    .btn-remove:hover { background: rgba(239,68,68,.1); border-color: var(--danger); }
-    .btn-sm { padding: 6px 14px; font-size: 13px; }
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-    .result-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-    }
-    .result-item {
-      text-align: center;
-      padding: 16px 12px;
-      background: var(--primary-light);
-      border-radius: 8px;
-    }
-    .result-item .value {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--primary);
-      line-height: 1.2;
-    }
-    .result-item .label {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-top: 4px;
-    }
-    .result-item.highlight {
-      background: var(--primary);
-    }
-    .result-item.highlight .value { color: #fff; }
-    .result-item.highlight .label { color: rgba(255,255,255,0.8); }
-    .result-item.overtime {
-      background: rgba(245,158,11,.15);
-    }
-    .result-item.overtime .value { color: #D97706; }
-    .settings-row {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      align-items: end;
-    }
-    .settings-row .field { flex: 1; min-width: 120px; }
-    .settings-row input[type="number"] {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 15px;
-      font-family: inherit;
-      background: var(--card-bg);
-    }
-    .settings-row input[type="number"]:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-light);
-    }
-    .summary-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      padding: 12px 16px;
-      background: var(--bg);
-      border-radius: 8px;
-      font-size: 14px;
-      color: var(--text-secondary);
-      margin-top: 8px;
-    }
-    .summary-bar strong { color: var(--text); }
-    footer {
-      text-align: center;
-      padding: 24px;
-      color: var(--text-secondary);
-      font-size: 13px;
-      border-top: 1px solid var(--border);
-      margin-top: 40px;
-    }
-    footer a { color: var(--primary); text-decoration: none; }
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--text);
-      color: #fff;
-      padding: 10px 24px;
-      border-radius: 24px;
-      font-size: 14px;
-      font-weight: 500;
-      opacity: 0;
-      transition: opacity 0.3s;
-      pointer-events: none;
-      z-index: 1000;
-    }
-    .toast.show { opacity: 1; }
-  
-    ::placeholder { color: #64748b; opacity: 1; }
-    input, textarea, select { color: #f1f5f9; background-color: #0f172a; }
-    input:focus, textarea:focus, select:focus { background-color: #0f172a; }
-  
-/* Visual enhancement v2 */
-.btn-primary{transition:all .2s ease;box-shadow:0 2px 8px rgba(6,182,212,.15)}
-.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(6,182,212,.3);filter:brightness(1.08)}
-.btn-secondary{transition:all .2s ease}
-.btn-secondary:hover{transform:translateY(-1px);border-color:rgba(34,211,238,.4)}
-.related-tools a{transition:all .2s ease;border:1px solid rgba(148,163,184,.1)}
-.related-tools a:hover{border-color:rgba(34,211,238,.35);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.info-section{border:1px solid rgba(148,163,184,.1);border-radius:12px;padding:20px;background:rgba(30,41,59,.5)}
-.seo-content h2{background:linear-gradient(135deg,#06b6d4,#3b82f6);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.35rem}
-.seo-content h3{color:#22d3ee;font-size:1.1rem;margin-top:18px}
+<link rel="stylesheet" href="/css/standard.css">
+<style>
+/* 页面专属样式：复用 /css/standard.css 的 tokens 与标准外壳（header/.crumb/.intro/.card/.primary/.ghost/.related-tools/footer/.toast），仅补充工时计算器所需样式 */
+main .card{margin-bottom:16px;min-width:0}
+main .card>h2{margin-bottom:14px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label{font-size:14px;font-weight:600;color:#cbd5e1}
+.field input{min-height:46px}
+.time-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:12px;padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px}
+.time-entry:last-child{margin-bottom:0}
+.time-entry .field label{font-size:13px;color:var(--muted);font-weight:600}
+.btn-remove{min-height:44px;min-width:44px;padding:8px 16px;background:transparent;color:#fda4af;border:1px solid rgba(253,164,175,.4);border-radius:10px;font-size:16px;line-height:1}
+.btn-remove:hover{background:rgba(239,68,68,.12);border-color:#fda4af;color:#fecdd3}
+.btn-remove:active{background:rgba(239,68,68,.2)}
+.add-row{margin-top:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.actions button{min-height:44px;padding:10px 22px;border-radius:10px}
+.summary-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.summary-bar .stat{flex:1 1 160px;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:14px}
+.summary-bar .stat strong{color:var(--aqua);font-size:20px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+#resultCard h2{margin-bottom:4px}
+.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.result-item{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0}
+.result-item .value{font-size:clamp(1.6rem,3vw,2rem);font-weight:800;line-height:1.2;color:var(--aqua);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.result-item .label{font-size:13px;color:var(--muted);margin-top:4px}
+.result-item.overtime .value{color:var(--gold)}
+.result-item.highlight{background:rgba(6,182,212,.14);border-color:rgba(34,211,238,.45)}
+.result-item.highlight .value{color:#f1f5f9}
+.card.prose h2{margin:22px 0 10px;font-size:19px;color:var(--primary)}
+.card.prose h2:first-child{margin-top:0}
+.card.prose h3{margin:18px 0 6px;font-size:17px;color:var(--aqua)}
+.card.prose p,.card.prose li{color:#cbd5e1;font-size:15px;max-width:72ch;overflow-wrap:anywhere}
+.card.prose ul{margin:6px 0 0;padding-left:22px}
+.card.prose li{margin:6px 0}
+.card.prose li strong{color:#f1f5f9}
+.related-tools h2{font-size:21px}
+.toast{opacity:0;visibility:hidden;transition:opacity .2s ease}
+.toast.show{opacity:1;visibility:visible}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+@media(max-width:1100px){
+  .fields{gap:12px}
+}
+@media(max-width:960px){
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  .result-grid{grid-template-columns:1fr}
+  .result-item{padding:14px}
+  .actions button{flex:1 1 auto}
+  .card.prose h2{font-size:18px}
+}
+@media(max-width:560px){
+  .fields{grid-template-columns:1fr}
+  .time-entry{grid-template-columns:minmax(0,1fr);gap:10px}
+  .btn-remove{width:100%}
+}
+@media(max-width:360px){
+  .brand{font-size:16px;gap:5px}
+  .brand svg{width:20px}
+  .lang{padding-inline:8px}
+  .result-item .value{font-size:1.35rem}
+  .summary-bar .stat{padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  button,.toast,a{transition:none}
+}
 </style>
   <meta name="msvalidate.01" content="19B854C82A618C376CC972901EF717E5">
 <link rel="stylesheet" href="/css/a11y.css">
 </head>
 <body>
-  <header>
-    <a href="/">Free ToolBase</a>
-    <nav>
-      <a href="/">首页</a>
-      <a href="/#utility-tools">实用工具</a>
-      <div class="lang-switch" style="display:flex;gap:4px;background:#1e293b;border-radius:8px;padding:4px;border:1px solid rgba(148,163,184,.1)"><a href="index.html" style="padding:6px 12px;border-radius:5px;font-size:.85rem;color:#22d3ee;background:rgba(6,182,212,.2)">中文</a><a href="/en/work-hours-calculator/" style="padding:6px 12px;border-radius:5px;font-size:.85rem;color:#94a3b8">EN</a></div>
-    </nav>
-  </header>
-
-  <main class="container">
-    <h1>⏱️ 工时计算器</h1>
-    <p class="subtitle">精确计算每日工作时间、加班时长，支持多段打卡和自动扣除休息时间。适合上班族、自由职业者和HR使用。</p>
-
-    <!-- 设置区 -->
-    <div class="card">
-      <h2>⚙️ 工作设置</h2>
-      <div class="settings-row">
-        <div class="field">
-          <label>标准工时（小时/天）</label>
-          <input type="number" id="standardHours" value="8" min="1" max="24" step="0.5">
-        </div>
-        <div class="field">
-          <label>午休时长（分钟）</label>
-          <input type="number" id="breakMinutes" value="60" min="0" max="240" step="5">
-        </div>
-        <div class="field">
-          <label>午休开始时间（可选）</label>
-          <input type="time" id="breakStart" value="12:00">
-        </div>
-        <div class="field">
-          <label>午休结束时间（可选）</label>
-          <input type="time" id="breakEnd" value="13:00">
-        </div>
-      </div>
-    </div>
-
-    <!-- 打卡记录区 -->
-    <div class="card">
-      <h2>📋 打卡记录</h2>
-      <div id="timeEntries">
-        <div class="time-entry">
-          <div class="field">
-            <label>上班时间</label>
-            <input type="time" class="time-start" value="09:00">
-          </div>
-          <div class="field">
-            <label>下班时间</label>
-            <input type="time" class="time-end" value="18:00">
-          </div>
-          <button class="btn btn-remove" onclick="removeEntry(this)" title="删除此行">✕</button>
-        </div>
-      </div>
-      <div class="summary-bar" id="summaryBar" style="display:none;">
-        📊 共计 <strong id="totalHours">0</strong> 小时 | 
-        加班 <strong id="overtimeHours">0</strong> 小时 | 
-        已扣除休息 <strong id="breakDeducted">0</strong> 分钟
-      </div>
-      <div class="actions">
-        <button class="btn btn-outline btn-sm" onclick="addEntry()">+ 添加打卡段</button>
-        <button class="btn btn-primary" onclick="calculate()">🔢 计算工时</button>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 导出CSV</button>
-        <button class="btn btn-outline btn-sm" onclick="resetAll()">🔄 重置</button>
-      </div>
-    </div>
-
-    <!-- 结果区 -->
-    <div class="card" id="resultCard" style="display:none;">
-      <h2>📊 计算结果</h2>
-      <div class="result-grid">
-        <div class="result-item">
-          <div class="value" id="rTotalHours">0</div>
-          <div class="label">总工作时间（小时）</div>
-        </div>
-        <div class="result-item">
-          <div class="value" id="rTotalMinutes">0</div>
-          <div class="label">总工作时间（分钟）</div>
-        </div>
-        <div class="result-item overtime">
-          <div class="value" id="rOvertime">0</div>
-          <div class="label">加班时长（小时）</div>
-        </div>
-        <div class="result-item highlight">
-          <div class="value" id="rSessions">0</div>
-          <div class="label">打卡段数</div>
-        </div>
-        <div class="result-item">
-          <div class="value" id="rBreakTime">0</div>
-          <div class="label">已扣除休息（分钟）</div>
-        </div>
-        <div class="result-item">
-          <div class="value" id="rEfficiency">0%</div>
-          <div class="label">工时利用率</div>
-        </div>
-      </div>
-    </div>
-  <h2>什么是工时计算器</h2><p>工时计算器是一款精确计算每日工作时间、加班时长，支持多段打卡和自动扣除休息时间的免费在线工具。适合上班族、自由职业者和HR使用。无需安装或注册，输入标准工时、午休时长即可在浏览器中直接使用。所有输入仅在本地处理，不会上传到任何服务器。</p><h2>使用场景</h2><ul><li>上班族每日记录考勤并计算加班时长</li><li>自由职业者统计计费工时和项目工时</li><li>HR管理人员核算月薪和加班费</li><li>远程团队对比不同时段的工作效率</li></ul><h2>工具特点</h2><ul><li><strong>完全免费</strong>：无需注册、无使用次数限制、无隐藏费用</li><li><strong>隐私安全</strong>：所有计算在浏览器本地完成，数据不上传服务器</li><li><strong>跨平台</strong>：支持Windows、Mac、Linux、iOS、Android</li><li><strong>零依赖</strong>：无需安装插件或软件，打开网页即用</li></ul><h3>工时计算器准确吗？</h3><p>本工具的计算逻辑基于标准数学公式和行业规范，结果准确可靠。</p><h3>使用工时计算器需要联网吗？</h3><p>首次打开页面需要联网加载，页面加载完成后即可离线使用。</p><h3>我的数据会被记录吗？</h3><p>不会。本工具没有任何后端服务器，您输入的所有数据仅存在于浏览器内存中。</p>
-</main>
-
-  <section class="related-tools" style="margin:2rem 0;padding:1rem;background:#0f172a;border-radius:8px;"><h2 style="color:#e2e8f0;font-size:18px;margin-bottom:12px">🔗 相关工具推荐</h2>
-<a href="/time-card-calculator/" style="display:block;padding:6px 0;color:#06b6d4;text-decoration:none;font-size:14px;">⏱ 工时卡计算器</a>
-<a href="/business-days-calculator/" style="display:block;padding:6px 0;color:#06b6d4;text-decoration:none;font-size:14px;">📅 工作日天数计算器</a>
-<a href="/workdays-calculator/" style="display:block;padding:6px 0;color:#06b6d4;text-decoration:none;font-size:14px;">💼 免费工作日计算器</a>
-<a href="/time-duration-calc/" style="display:block;padding:6px 0;color:#06b6d4;text-decoration:none;font-size:14px;">🕒 时间间隔计算器</a>
-<a href="/timesheet-calculator/" style="display:block;padding:6px 0;color:#06b6d4;text-decoration:none;font-size:14px;">📋 工时表计算器</a>
-</section>
-<footer style="background:#0f172a;border-top:1px solid rgba(148,163,184,.1);padding:24px 0;margin-top:40px">
-  <div style="max-width:1200px;margin:0 auto;padding:0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px">
-    <a href="../index.html" style="color:#94a3b8;text-decoration:none;font-size:14px">首页</a>
-    <a href="mailto:dexshuang@google.com" style="color:#94a3b8;text-decoration:none;font-size:14px">联系我们</a>
-    <a href="../privacy/" style="color:#94a3b8;text-decoration:none;font-size:14px">隐私政策</a>
-    <a href="../terms/" style="color:#94a3b8;text-decoration:none;font-size:14px">服务条款</a>
-    <a href="../about/" style="color:#94a3b8;text-decoration:none;font-size:14px">关于我们</a>
-    <a href="https://github.com/webtools-cn/tools-site" target="_blank" rel="noopener" style="color:#94a3b8;text-decoration:none;font-size:14px">GitHub</a>
-    <a href="../en/work-hours-calculator/" style="color:#94a3b8;text-decoration:none;font-size:14px">EN</a>
+<header>
+  <div class="wrap row">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3"/><rect x="13" y="1" width="10" height="10" rx="3"/><rect x="1" y="13" width="10" height="10" rx="3"/><path d="M18 12Q19 17 24 18Q19 19 18 24Q17 19 12 18Q17 17 18 12"/></svg>Free ToolBase</a>
+    <a class="lang" href="/en/work-hours-calculator/" hreflang="en">English</a>
   </div>
-  <p style="text-align:center;color:#64748b;font-size:12px;margin-top:12px">问题反馈: dexshuang@google.com</p>
+</header>
+<nav class="wrap crumb" aria-label="面包屑"><a href="/">首页</a><span aria-hidden="true">/</span><span aria-current="page">工时计算器</span></nav>
+<main class="wrap">
+  <div class="intro">
+    <h1>⏱️ 工时计算器</h1>
+    <p>精确计算每日工作时间、加班时长，支持多段打卡和自动扣除休息时间。适合上班族、自由职业者和HR使用。</p>
+  </div>
+
+  <section class="card" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">工作设置</h2>
+    <div class="fields settings-row">
+      <div class="field">
+        <label for="standardHours">标准工时（小时/天）</label>
+        <input type="number" id="standardHours" value="8" min="1" max="24" step="0.5">
+      </div>
+      <div class="field">
+        <label for="breakMinutes">午休时长（分钟）</label>
+        <input type="number" id="breakMinutes" value="60" min="0" max="240" step="5">
+      </div>
+      <div class="field">
+        <label for="breakStart">午休开始时间（可选）</label>
+        <input type="time" id="breakStart" value="12:00">
+      </div>
+      <div class="field">
+        <label for="breakEnd">午休结束时间（可选）</label>
+        <input type="time" id="breakEnd" value="13:00">
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="entriesTitle">
+    <h2 id="entriesTitle">打卡记录</h2>
+    <div id="timeEntries">
+      <div class="time-entry">
+        <div class="field">
+          <label for="entry1Start">上班时间</label>
+          <input type="time" id="entry1Start" class="time-start" value="09:00">
+        </div>
+        <div class="field">
+          <label for="entry1End">下班时间</label>
+          <input type="time" id="entry1End" class="time-end" value="18:00">
+        </div>
+        <button type="button" class="btn btn-remove" onclick="removeEntry(this)" title="删除此行">✕</button>
+      </div>
+    </div>
+    <div class="add-row">
+      <button type="button" class="ghost" onclick="addEntry()">+ 添加打卡段</button>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="primary" onclick="calculate()">🔢 计算工时</button>
+    <button type="button" class="ghost" onclick="exportCSV()">📥 导出CSV</button>
+    <button type="button" class="ghost" onclick="resetAll()">🔄 重置</button>
+  </div>
+
+  <div class="summary-bar" id="summaryBar" style="display:none;">
+    <div class="stat"><span>共计</span><strong id="totalHours">0</strong><span>小时</span></div>
+    <div class="stat"><span>加班</span><strong id="overtimeHours">0</strong><span>小时</span></div>
+    <div class="stat"><span>已扣除休息</span><strong id="breakDeducted">0</strong><span>分钟</span></div>
+  </div>
+
+  <section class="card" id="resultCard" style="display:none;">
+    <h2>计算结果</h2>
+    <div class="result-grid">
+      <div class="result-item"><div class="value" id="rTotalHours">0</div><div class="label">总工作时间（小时）</div></div>
+      <div class="result-item"><div class="value" id="rTotalMinutes">0</div><div class="label">总工作时间（分钟）</div></div>
+      <div class="result-item overtime"><div class="value" id="rOvertime">0</div><div class="label">加班时长（小时）</div></div>
+      <div class="result-item highlight"><div class="value" id="rSessions">0</div><div class="label">打卡段数</div></div>
+      <div class="result-item"><div class="value" id="rBreakTime">0</div><div class="label">已扣除休息（分钟）</div></div>
+      <div class="result-item"><div class="value" id="rEfficiency">0%</div><div class="label">工时利用率</div></div>
+    </div>
+  </section>
+
+  <section class="card prose" aria-label="工具说明">
+    <h2>什么是工时计算器</h2>
+    <p>工时计算器是一款精确计算每日工作时间、加班时长，支持多段打卡和自动扣除休息时间的免费在线工具。适合上班族、自由职业者和HR使用。无需安装或注册，输入标准工时、午休时长即可在浏览器中直接使用。所有输入仅在本地处理，不会上传到任何服务器。</p>
+    <h2>使用场景</h2>
+    <ul>
+      <li>上班族每日记录考勤并计算加班时长</li>
+      <li>自由职业者统计计费工时和项目工时</li>
+      <li>HR管理人员核算月薪和加班费</li>
+      <li>远程团队对比不同时段的工作效率</li>
+    </ul>
+    <h2>工具特点</h2>
+    <ul>
+      <li><strong>完全免费</strong>：无需注册、无使用次数限制、无隐藏费用</li>
+      <li><strong>隐私安全</strong>：所有计算在浏览器本地完成，数据不上传服务器</li>
+      <li><strong>跨平台</strong>：支持Windows、Mac、Linux、iOS、Android</li>
+      <li><strong>零依赖</strong>：无需安装插件或软件，打开网页即用</li>
+    </ul>
+    <h3>工时计算器准确吗？</h3>
+    <p>本工具的计算逻辑基于标准数学公式和行业规范，结果准确可靠。</p>
+    <h3>使用工时计算器需要联网吗？</h3>
+    <p>首次打开页面需要联网加载，页面加载完成后即可离线使用。</p>
+    <h3>我的数据会被记录吗？</h3>
+    <p>不会。本工具没有任何后端服务器，您输入的所有数据仅存在于浏览器内存中。</p>
+  </section>
+
+  <section class="related-tools" aria-label="相关工具">
+    <h2>相关工具</h2>
+    <a href="/time-card-calculator/">⏱ 工时卡计算器</a>
+    <a href="/business-days-calculator/">📅 工作日天数计算器</a>
+    <a href="/workdays-calculator/">💼 免费工作日计算器</a>
+    <a href="/time-duration-calc/">🕒 时间间隔计算器</a>
+    <a href="/timesheet-calculator/">📋 工时表计算器</a>
+  </section>
+</main>
+<footer>
+  <div style="margin-bottom:10px"><a href="/about/">关于我们</a><a href="/contact/">联系我们</a><a href="/privacy/">隐私政策</a><a href="/terms/">服务条款</a><a href="/#tools">全部工具</a></div>
+  <div>© 2026 Free ToolBase · 免费在线工具集合</div>
 </footer>
-
-  <div class="toast" id="toast"></div>
-
+<div class="toast" id="toast" role="status"></div>
   <script>
     function timeToMinutes(timeStr) {
       if (!timeStr) return 0;
