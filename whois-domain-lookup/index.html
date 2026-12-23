@@ -91,6 +91,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .toast,.btn{transition:none}
   .loading .spinner{animation:none}
 }
+#resultArea .next-steps{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+#resultArea .next-steps h3{font-size:16px;color:var(--text);margin:0 0 4px;line-height:1.5;overflow-wrap:anywhere}
+#resultArea .next-steps p{font-size:14px;color:var(--muted);margin:0 0 10px}
+.next-steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.next-step-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(6,182,212,.1);color:var(--aqua);font-size:14px;font-weight:600;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere;transition:border-color .2s,background .2s}
+.next-step-link:hover{border-color:var(--aqua);background:rgba(6,182,212,.16)}
+@media(max-width:720px){.next-steps-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.next-step-link{transition:none}}
 </style>
 <meta property="og:image" content="https://free-toolbase.com/og-image.svg">
 <meta name="twitter:image" content="https://free-toolbase.com/og-image.svg">
@@ -167,6 +175,37 @@ function showToast(m){var t=document.getElementById("toast");t.textContent=m;t.c
 function copyText(id){var el=document.getElementById(id);if(!el)return;var t=el.textContent||el.innerText;navigator.clipboard.writeText(t).then(function(){showToast("已复制")})["catch"](function(){showToast("复制失败")})}
 
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2000)}
+function ftTrack(name,params){try{if(typeof gtag==="function")gtag("event",name,params||{})}catch(e){}}
+function ftNextSteps(area,domain){
+  if(!area||!domain)return;
+  var enc=encodeURIComponent(domain);
+  var items=[
+    ["ssl-certificate-checker","SSL 证书检查","/ssl-certificate-checker/?domain="+enc],
+    ["dns-lookup","DNS 解析查询","/dns-lookup/?domain="+enc],
+    ["website-status-checker","网站状态检测","/website-status-checker/?url="+encodeURIComponent("https://"+domain)],
+    ["domain-age-checker","域名年龄查询","/domain-age-checker/?domain="+enc],
+    ["domain-authority-checker","域名权重检测","/domain-authority-checker/?domain="+enc]
+  ];
+  var box=document.createElement("div");box.className="next-steps";
+  var h=document.createElement("h3");h.textContent="下一步继续检查 "+domain;box.appendChild(h);
+  var p=document.createElement("p");p.textContent="基于当前域名，继续检查它的安全、解析与网站状态：";box.appendChild(p);
+  var grid=document.createElement("div");grid.className="next-steps-grid";
+  items.forEach(function(it){
+    var a=document.createElement("a");
+    a.className="next-step-link";
+    a.href=it[2];
+    a.setAttribute("data-whois-next",it[0]);
+    a.textContent=it[1];
+    grid.appendChild(a);
+  });
+  box.appendChild(grid);
+  var host=area.querySelector(".section")||area;
+  host.appendChild(box);
+}
+document.addEventListener("click",function(e){
+  var a=e.target&&e.target.closest?e.target.closest("a[data-whois-next]"):null;
+  if(a)ftTrack("whois_next_step",{event_category:"whois",event_label:a.getAttribute("data-whois-next")||"unknown"});
+});
 window.lookupDomain = lookupDomain; function lookupDomain(){
   var domain=document.getElementById("domainInput").value.trim().toLowerCase();
   if(!domain){toast("请输入域名");return}
@@ -175,6 +214,7 @@ window.lookupDomain = lookupDomain; function lookupDomain(){
   if(!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)){
     toast("请输入有效的域名格式");return;
   }
+  ftTrack("whois_lookup",{event_category:"whois"});
   var area=document.getElementById("resultArea");
   area.innerHTML='\x3Cdiv class="loading">\x3Cdiv class="spinner">\x3C/div>正在查询 '+domain+' 的Whois信息...\x3C/div>';
   // Use RDAP protocol (RFC 7483) - public, CORS-enabled, JSON format
@@ -185,6 +225,7 @@ window.lookupDomain = lookupDomain; function lookupDomain(){
     })
     .then(function(data){displayRDAPResult(domain,data)})
     .catch(function(err){
+      ftTrack("whois_lookup_error",{event_category:"whois"});
       area.innerHTML='\x3Cdiv class="section" style="background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)">\x3Cp style="color:#f87171">查询失败: '+(err.message||'网络错误')+'\x3C/p>\x3Cp style="color:#94a3b8;font-size:.85rem;margin-top:8px">可能原因：域名不存在、RDAP服务器无响应、或网络连接问题\x3C/p>\x3Cp style="color:#94a3b8;font-size:.85rem;margin-top:4px">替代查询：\x3Ca href="https://who.is/whois/'+domain+'" target="_blank" style="color:#06b6d4">who.is\x3C/a> | \x3Ca href="https://www.whois.com/whois/'+domain+'" target="_blank" style="color:#06b6d4">whois.com\x3C/a>\x3C/p>\x3C/div>';
     });
 }
@@ -220,6 +261,7 @@ function displayResult(domain,data){
 function displayRDAPResult(domain,data){
   var area=document.getElementById("resultArea");
   if(data.errorCode){
+    ftTrack("whois_lookup_error",{event_category:"whois"});
     area.innerHTML='\x3Cdiv class="section" style="background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)">\x3Cp style="color:#f87171">域名不存在或查询失败 (错误码: '+data.errorCode+')\x3C/p>\x3C/div>';
     return;
   }
@@ -254,6 +296,8 @@ function displayRDAPResult(domain,data){
   }
   html+='\x3C/table>\x3C/div>';
   area.innerHTML=html;
+  ftTrack("whois_lookup_success",{event_category:"whois"});
+  ftNextSteps(area,domain);
 }
 function extractVcardName(vcard){
   if(!vcard||!vcard[1])return"N/A";
@@ -394,6 +438,20 @@ function ftFallbackCopy(txt){
       calcBtn.parentNode.insertBefore(fb,calcBtn.nextSibling);
     }
   }
+})();
+</script>
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(window.location.search).get("domain");
+    if(!q)return;
+    q=q.trim().toLowerCase().slice(0,253).replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/.*$/,"");
+    if(!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(q))return;
+    var input=document.getElementById("domainInput");
+    if(!input)return;
+    input.value=q;
+    setTimeout(function(){try{lookupDomain()}catch(e){}},300);
+  }catch(e){}
 })();
 </script>
 <script src="/js/feedback.js" defer></script>
