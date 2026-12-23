@@ -22,9 +22,9 @@
 - **L1**：两页 HTTP 200；title/h1 非空；`.ftb-fb-btn` 可见；6 条 `details.faq-item` 可展开；375px `scrollWidth == innerWidth`；`pageerror=0`；同源 4xx=0。
 - **L2**：加载自动生成 16 位；点击「生成密码」输出变化；长度 32/4 位结果长度正确；4 位时四类字符均出现；短语模式 5 词默认、8 词 + 空格 + 首字母大写；PIN 6/12/4 位。
 - **L3**：排除易混淆字符后 64 位结果不含 `0O1lI`；自定义符号集仅出现指定符号；空符号集与未选字符类型均给出 `role="alert"` + `aria-invalid`；复制成功、复制全部、复制失败回退 textarea；Ctrl/⌘+Enter 重新生成；FAQ 可见文本与 FAQPage schema 逐条一致；脚本顺序 feedback → 广告（最后）；全部输入控件有 label/aria-label。
-- **L4**：仅改 2 个页面，无批量改动；未 commit、未 push，线上验证 **not-run**。
+- **L4**：仅改 2 个页面，无批量改动；已 push（commit `eb881b84b`）；线上验证 https://free-toolbase.com/password-generator/ HTTP 200 且含新版内容，证据：`quality/password-generator/online/cn-20261223.html`。
 
 ## 未跑 / 风险
-- 线上验证（push 后）：not-run（本次未要求提交/推送）。
+- 线上验证（push 后）：pass（CN 页，约 35 秒生效）。
 - 第三方广告/统计脚本在无网环境可能阻塞 `networkidle`，冒烟脚本首次 CN 页曾超时，重跑通过；`smoke-report.json` 为最终通过结果。
 - 破解时间按每秒 100 亿次离线尝试、平均命中一半组合估算，页面与 FAQ 已标明仅作相对强度参考。
