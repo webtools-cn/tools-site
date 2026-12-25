@@ -547,7 +547,7 @@ def run(args, base):
             for name in cases:
                 path, case = CASES[name]
                 page = ctx.new_page()
-                page.set_default_timeout(8000)
+                page.set_default_timeout(20000 if args.base_url else 8000)
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.on('response', lambda r: errors.append([urlsplit(r.url).path, r.status])
