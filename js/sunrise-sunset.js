@@ -349,5 +349,47 @@
     toast(await copyToolText(lines.join('\n')) ? tr('已复制结果', 'Result copied')
       : tr('复制失败，请手动选择结果复制', 'Copy failed. Select the result to copy manually.'));
   });
+  const cityTodayBody = el('cityTodayBody');
+  if (cityTodayBody) {
+    const featured = ['北京', '上海', '广州', '深圳', '成都', '重庆', '杭州', '武汉', '西安', '南京', '天津', '苏州', '郑州', '长沙', '香港'];
+    for (const nameCn of featured) {
+      const city = cities.find(item => item.cn === nameCn);
+      if (!city) continue;
+      const zone = solarTime.clock(city.zone);
+      const data = solarTime.calculate(zone.date(Date.now()), city.lat, city.lon, zone);
+      if (!data) continue;
+      const time = ms => zone.time(ms, data.end);
+      const minutes = Math.round(data.daylight / 60000);
+      const dayLength = data.polar
+        ? (data.polar === 'day' ? tr('极昼', 'Polar day') : tr('极夜', 'Polar night'))
+        : `${Math.floor(minutes / 60)}${tr('小时', 'h ')}${minutes % 60}${tr('分', 'm')}`;
+      const row = document.createElement('tr');
+      const head = document.createElement('th');
+      head.scope = 'row';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'city-link';
+      button.textContent = city.label;
+      button.addEventListener('click', () => {
+        useToday = true;
+        clearResult();
+        applyCity(city);
+        updateDate();
+        calculate(true);
+      });
+      head.appendChild(button);
+      row.appendChild(head);
+      for (const value of [
+        data.events.rise.map(time).join(' / ') || '—',
+        data.events.set.map(time).join(' / ') || '—',
+        dayLength
+      ]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.appendChild(cell);
+      }
+      cityTodayBody.appendChild(row);
+    }
+  }
   choose(example);
 })();
